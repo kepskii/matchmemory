@@ -4,10 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Kenny Memory Match — Kevin & Nelli (30.01.2027)</title>
-    <!-- Custom Wedding Favicon (iconfav.png) -->
-    <link rel="icon" type="image/png" href="iconfav.png?v=3">
-    <link rel="shortcut icon" type="image/png" href="iconfav.png?v=3">
-    <link rel="apple-touch-icon" href="iconfav.png?v=3">
+    <!-- Custom Transparent SVG Wedding Favicon (K&N Monogram) -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='44' fill='none' stroke='%23D4AF37' stroke-width='5'/%3E%3Ctext x='50' y='62' text-anchor='middle' fill='%23FF85C0' font-family='Georgia, serif' font-style='italic' font-weight='bold' font-size='35'%3EK%26amp;N%3C/text%3E%3C/svg%3E">
+    <link rel="apple-touch-icon" href="iconfav.png?v=4">
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Supabase JS Client -->
@@ -1213,34 +1212,52 @@
                     .order('moves', { ascending: true })
                     .limit(5);
 
-                if (!error && Array.isArray(data)) {
+                if (error) {
+                    throw new Error(error.message || JSON.stringify(error));
+                }
+
+                if (Array.isArray(data)) {
                     if (syncBadge) {
                         syncBadge.textContent = 'Live Cloud';
                         syncBadge.className = 'px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[9px] font-semibold';
                     }
-                    return data.map(row => ({
-                        name: row.player_name,
-                        level: row.level,
-                        seconds: row.seconds,
-                        moves: row.moves
-                    }));
+                    return {
+                        entries: data.map(row => ({
+                            name: row.player_name,
+                            level: row.level,
+                            seconds: row.seconds,
+                            moves: row.moves
+                        })),
+                        errorMsg: null
+                    };
                 }
             } catch (err) {
                 console.warn('Gagal mengambil data dari Supabase:', err);
+                if (syncBadge) {
+                    syncBadge.textContent = 'Error Koneksi';
+                    syncBadge.className = 'px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300 text-[9px] font-semibold';
+                }
+                return { entries: [], errorMsg: err.message || 'Gagal terhubung ke server Supabase' };
             }
 
-            if (syncBadge) {
-                syncBadge.textContent = 'Gangguan Koneksi';
-                syncBadge.className = 'px-1.5 py-0.5 rounded bg-gold-400/20 text-gold-300 text-[9px] font-semibold';
-            }
-            return [];
+            return { entries: [], errorMsg: null };
         }
 
         async function renderLeaderboard() {
             const listEl = document.getElementById('leaderboard-list');
             listEl.innerHTML = `<p class="text-center text-blush-200/60 py-3">Memuat papan skor global...</p>`;
 
-            const entries = await fetchLeaderboardEntries();
+            const { entries, errorMsg } = await fetchLeaderboardEntries();
+
+            if (errorMsg) {
+                listEl.innerHTML = `
+                    <div class="text-center py-2.5 px-2">
+                        <p class="text-rose-300 font-semibold text-xs mb-1">⚠️ Detail Error Supabase:</p>
+                        <p class="text-[11px] font-mono text-blush-100/80 bg-navy-950/90 p-2 rounded-lg border border-rose-400/30 break-words">${errorMsg}</p>
+                    </div>
+                `;
+                return;
+            }
 
             if (entries.length === 0) {
                 listEl.innerHTML = `<p class="text-center text-blush-200/60 py-3">Belum ada skor global tercatat. Jadilah yang pertama!</p>`;
