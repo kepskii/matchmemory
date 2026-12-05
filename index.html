@@ -553,12 +553,17 @@
             { level: 10, title: 'Grand Finale K&N', cols: 6, pairs: 12, peekSec: 1, gridClass: 'grid-cols-4 sm:grid-cols-6' }
         ];
 
-        // --- 2. OFFICIAL WEDDING CARD DECK (6 OFFICIAL PHOTOS + 6 SIGNATURE ICONS = 12 UNIQUE PAIRS) ---
+        // --- 2. OFFICIAL WEDDING CARD DECK (6 OFFICIAL PHOTOS + 6 THEMATIC PHOTOS = 12 UNIQUE PAIRS) ---
+        const OFFICIAL_BASE_URL = window.location.hostname.includes('github.io')
+            ? ''
+            : 'https://kepskii.github.io/matchmemory/';
+
         const officialDeckItems = [
             {
                 id: 'couple-rings',
                 label: 'Nelli & Kevin',
-                photoUrl: 'foto1.png',
+                photoUrl: `${OFFICIAL_BASE_URL}foto1.png`,
+                bgPosition: 'center top',
                 fallbackSvg: `<svg viewBox="0 0 64 64" class="w-10 h-10 sm:w-12 sm:h-12">
                         <circle cx="24" cy="24" r="7" fill="#0F172A"/>
                         <path d="M13 48 C13 38 35 38 35 48 Z" fill="#0F172A"/>
@@ -568,8 +573,9 @@
             },
             {
                 id: 'nelli-smile',
-                label: 'Nelli',
-                photoUrl: 'foto2.png',
+                label: 'The Bride',
+                photoUrl: `${OFFICIAL_BASE_URL}foto2.png`,
+                bgPosition: 'center top',
                 fallbackSvg: `<svg viewBox="0 0 64 64" class="w-10 h-10 sm:w-12 sm:h-12">
                         <circle cx="32" cy="32" r="22" fill="#F472B6" stroke="#0F172A" stroke-width="2"/>
                         <path d="M32 22 C35 17, 42 20, 32 29 C22 20, 29 17, 32 22 Z" fill="#FCE7F3"/>
@@ -578,7 +584,8 @@
             {
                 id: 'kevin-ring',
                 label: 'Kevin',
-                photoUrl: 'foto3.png',
+                photoUrl: `${OFFICIAL_BASE_URL}foto3.png`,
+                bgPosition: 'center top',
                 fallbackSvg: `<svg viewBox="0 0 64 64" class="w-10 h-10 sm:w-12 sm:h-12">
                         <circle cx="32" cy="32" r="22" fill="#0F172A" stroke="#FBBF24" stroke-width="2"/>
                         <text x="32" y="38" text-anchor="middle" fill="#FF85C0" font-family="Playfair Display, serif" font-style="italic" font-weight="bold" font-size="20">K</text>
@@ -587,7 +594,8 @@
             {
                 id: 'couple-bouquet',
                 label: '#fiNelliwithKevin',
-                photoUrl: 'foto4.png',
+                photoUrl: `${OFFICIAL_BASE_URL}foto4.png`,
+                bgPosition: 'center top',
                 fallbackSvg: `<svg viewBox="0 0 64 64" class="w-10 h-10 sm:w-12 sm:h-12">
                         <polygon points="22,34 42,34 32,54" fill="#FBBF24" stroke="#0F172A" stroke-width="2"/>
                         <circle cx="24" cy="27" r="7" fill="#F472B6" stroke="#0F172A" stroke-width="1.5"/>
@@ -598,7 +606,8 @@
             {
                 id: 'nelli-ring-pose',
                 label: 'She Said Yes!',
-                photoUrl: 'foto5.png',
+                photoUrl: `${OFFICIAL_BASE_URL}foto5.png`,
+                bgPosition: 'center top',
                 fallbackSvg: `<svg viewBox="0 0 64 64" class="w-10 h-10 sm:w-12 sm:h-12">
                         <circle cx="32" cy="32" r="22" fill="#0F172A" stroke="#FBBF24" stroke-width="2"/>
                         <text x="32" y="38" text-anchor="middle" fill="#FF85C0" font-family="Playfair Display, serif" font-style="italic" font-weight="bold" font-size="20">N</text>
@@ -607,73 +616,67 @@
             {
                 id: 'kevin-portrait',
                 label: 'The Groom',
-                photoUrl: 'foto6.png',
+                photoUrl: `${OFFICIAL_BASE_URL}foto6.png`,
+                bgPosition: 'center top',
                 fallbackSvg: `<svg viewBox="0 0 64 64" class="w-10 h-10 sm:w-12 sm:h-12">
                         <circle cx="32" cy="32" r="24" fill="#0F172A" stroke="#FBBF24" stroke-width="2.5"/>
                         <text x="32" y="38" text-anchor="middle" fill="#FF85C0" font-family="Playfair Display, serif" font-style="italic" font-weight="bold" font-size="18">K&amp;N</text>
                       </svg>`
             },
             {
-                id: 'wedding-rings-icon',
+                id: 'wedding-rings',
                 label: '30.01.2027',
-                photoUrl: null,
+                photoUrl: 'https://images.unsplash.com/photo-1515934751635-c81c6bc9a2d8?auto=format&fit=crop&w=500&q=80',
+                bgPosition: 'center center',
                 fallbackSvg: `<svg viewBox="0 0 64 64" class="w-10 h-10 sm:w-12 sm:h-12">
-                        <circle cx="25" cy="38" r="13" fill="none" stroke="#D97706" stroke-width="3.5"/>
-                        <circle cx="39" cy="38" r="13" fill="none" stroke="#0F172A" stroke-width="3.5"/>
-                        <polygon points="39,15 33,22 39,27 45,22" fill="#F472B6" stroke="#0F172A" stroke-width="1.5"/>
-                        <path d="M25 13 L26.5 17 L30.5 18.5 L26.5 20 L25 24 L23.5 20 L19.5 18.5 L23.5 17 Z" fill="#FBBF24"/>
+                        <circle cx="26" cy="36" r="12" fill="none" stroke="#D4AF37" stroke-width="3.5"/>
+                        <circle cx="38" cy="36" r="12" fill="none" stroke="#F472B6" stroke-width="3.5"/>
                       </svg>`
             },
             {
-                id: 'bengkalis-pku-icon',
+                id: 'ferry-journey',
                 label: 'Bengkalis - PKU',
-                photoUrl: null,
+                photoUrl: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=500&q=80',
+                bgPosition: 'center center',
                 fallbackSvg: `<svg viewBox="0 0 64 64" class="w-10 h-10 sm:w-12 sm:h-12">
-                        <path d="M10 42 L54 42 L48 50 L16 50 Z" fill="#0F172A"/>
-                        <rect x="20" y="30" width="24" height="12" rx="2" fill="#F472B6" stroke="#0F172A" stroke-width="2"/>
-                        <rect x="26" y="22" width="12" height="8" rx="1.5" fill="#FBBF24"/>
-                        <path d="M8 54 Q16 51 24 54 T40 54 T56 54" fill="none" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round"/>
-                        <path d="M47 16 C49 13, 53 15, 47 20 C41 15, 45 13, 47 16 Z" fill="#DB2777"/>
+                        <path d="M12 40 L52 40 L46 50 L18 50 Z" fill="#1E293B"/>
+                        <path d="M6 54 Q18 50 32 54 T58 54" fill="none" stroke="#38BDF8" stroke-width="2.5"/>
                       </svg>`
             },
             {
-                id: 'masjid-agung-icon',
+                id: 'mosque-dome',
                 label: 'Masjid Istiqomah',
-                photoUrl: null,
+                photoUrl: 'https://images.unsplash.com/photo-1519817650390-64a93db51149?auto=format&fit=crop&w=500&q=80',
+                bgPosition: 'center center',
                 fallbackSvg: `<svg viewBox="0 0 64 64" class="w-10 h-10 sm:w-12 sm:h-12">
-                        <path d="M20 34 C20 22, 44 22, 44 34 Z" fill="#FBBF24" stroke="#0F172A" stroke-width="2"/>
-                        <rect x="16" y="34" width="32" height="18" rx="2" fill="#0F172A"/>
-                        <path d="M28 52 L28 42 C28 39, 36 39, 36 42 L36 52 Z" fill="#F472B6"/>
-                        <circle cx="32" cy="17" r="2.5" fill="#DB2777"/>
+                        <path d="M14 48 L14 32 Q32 14 50 32 L50 48 Z" fill="#10B981" stroke="#0F172A" stroke-width="2"/>
                       </svg>`
             },
             {
-                id: 'coffee-date-icon',
+                id: 'coffee-date',
                 label: 'Coffee Date',
-                photoUrl: null,
+                photoUrl: 'https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=500&q=80',
+                bgPosition: 'center center',
                 fallbackSvg: `<svg viewBox="0 0 64 64" class="w-10 h-10 sm:w-12 sm:h-12">
-                        <rect x="18" y="26" width="24" height="22" rx="4" fill="#0F172A"/>
-                        <path d="M42 30 H47 C50 30, 50 42, 47 42 H42" fill="none" stroke="#0F172A" stroke-width="3"/>
-                        <path d="M30 33 C32 30, 36 32, 30 38 C24 32, 28 30, 30 33 Z" fill="#F472B6"/>
-                        <path d="M25 18 Q23 14 25 10 M33 18 Q31 14 33 10" fill="none" stroke="#D97706" stroke-width="2.5" stroke-linecap="round"/>
+                        <rect x="16" y="24" width="24" height="22" rx="4" fill="#92400E" stroke="#0F172A" stroke-width="2"/>
                       </svg>`
             },
             {
-                id: 'love-letter-icon',
+                id: 'love-bouquet',
                 label: 'Surat Cinta',
-                photoUrl: null,
+                photoUrl: 'https://images.unsplash.com/photo-1518199266791-5375a83190b7?auto=format&fit=crop&w=500&q=80',
+                bgPosition: 'center center',
                 fallbackSvg: `<svg viewBox="0 0 64 64" class="w-10 h-10 sm:w-12 sm:h-12">
-                        <rect x="12" y="20" width="40" height="28" rx="4" fill="#FCE7F3" stroke="#0F172A" stroke-width="2.5"/>
-                        <path d="M13 22 L32 36 L51 22" fill="none" stroke="#0F172A" stroke-width="2.5" stroke-linejoin="round"/>
-                        <path d="M32 32 C34 29, 39 31, 32 37 C25 31, 30 29, 32 32 Z" fill="#DB2777"/>
+                        <rect x="12" y="20" width="40" height="26" rx="3" fill="#F472B6" stroke="#0F172A" stroke-width="2"/>
                       </svg>`
             },
             {
-                id: 'monogram-kn-icon',
+                id: 'kenny-forever',
                 label: 'Kenny Forever',
-                photoUrl: null,
+                photoUrl: 'https://images.unsplash.com/photo-1522673607200-164d1b6ce486?auto=format&fit=crop&w=500&q=80',
+                bgPosition: 'center center',
                 fallbackSvg: `<svg viewBox="0 0 64 64" class="w-10 h-10 sm:w-12 sm:h-12">
-                        <circle cx="32" cy="32" r="23" fill="#0F172A" stroke="#FBBF24" stroke-width="2.5"/>
+                        <circle cx="32" cy="32" r="24" fill="#0F172A" stroke="#FBBF24" stroke-width="2.5"/>
                         <text x="32" y="38" text-anchor="middle" fill="#FF85C0" font-family="Playfair Display, serif" font-style="italic" font-weight="bold" font-size="18">K&amp;N</text>
                       </svg>`
             }
@@ -1400,13 +1403,13 @@
             cardBtn.dataset.index = index;
             cardBtn.className = 'card-container perspective-1000 aspect-[3/4] w-full cursor-pointer focus:outline-none flipped';
 
+            const bgPos = cardObj.bgPosition || 'center top';
+
             const visualHtml = cardObj.photoUrl
                 ? `<div class="w-full h-full flex flex-col">
                         <div class="flex-1 w-full overflow-hidden relative bg-navy-900">
-                            <img src="${cardObj.photoUrl}" alt="${cardObj.label}" class="w-full h-full object-cover object-top"
-                                 onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');">
-                            <div class="hidden w-full h-full flex items-center justify-center bg-blush-100 p-2">
-                                ${cardObj.fallbackSvg}
+                            <div class="w-full h-full bg-cover bg-no-repeat"
+                                 style="background-image: url('${cardObj.photoUrl}'); background-position: ${bgPos};">
                             </div>
                         </div>
                         <div class="py-1 px-1.5 bg-navy-950/90 text-blush-200 text-[9px] sm:text-[10px] font-semibold truncate border-t border-gold-400/40">
