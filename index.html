@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Kenny Memory Match — Kevin & Nelli (30.01.2027)</title>
     <!-- Custom Transparent SVG Wedding Favicon (K&N Monogram) -->
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='44' fill='none' stroke='%23D4AF37' stroke-width='5'/%3E%3Ctext x='50' y='62' text-anchor='middle' fill='%23FF85C0' font-family='Georgia, serif' font-style='italic' font-weight='bold' font-size='35'%3EK%26amp;N%3C/text%3E%3C/svg%3E">
@@ -59,6 +59,8 @@
                 radial-gradient(circle at 82% 88%, rgba(212, 175, 55, 0.14) 0%, transparent 45%),
                 linear-gradient(165deg, #070C1B 0%, #0B132B 52%, #16213E 100%);
             min-height: 100vh;
+            padding-top: max(0.75rem, env(safe-area-inset-top));
+            padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
             overflow-x: hidden;
             user-select: none;
             -webkit-tap-highlight-color: transparent;
@@ -92,8 +94,9 @@
                 0 0 14px rgba(240, 98, 146, 0.55);
         }
 
-        /* 3D Card Flip Mechanics */
+        /* 3D Card Flip Mechanics (iOS Safari Safe) */
         .perspective-1000 {
+            -webkit-perspective: 1000px;
             perspective: 1000px;
         }
 
@@ -103,6 +106,7 @@
             height: 100%;
             text-align: center;
             transition: transform 0.52s cubic-bezier(0.34, 1.56, 0.64, 1);
+            -webkit-transform-style: preserve-3d;
             transform-style: preserve-3d;
             pointer-events: none;
         }
@@ -122,6 +126,7 @@
             border-radius: 0.9rem;
             overflow: hidden;
             pointer-events: none;
+            transition: opacity 0.16s ease, visibility 0.16s ease;
         }
 
         /* Card Back: Deep Navy with Gold Frame & Botanical Wreath */
@@ -129,6 +134,10 @@
             background: radial-gradient(circle at center, #16213E 0%, #0B132B 75%, #070C1B 100%);
             border: 1.5px solid rgba(212, 175, 55, 0.65);
             box-shadow: 0 6px 16px rgba(0, 0, 0, 0.42), inset 0 0 14px rgba(248, 187, 208, 0.14);
+            transform: rotateY(0deg) translateZ(1px);
+            z-index: 2;
+            opacity: 1;
+            visibility: visible;
         }
 
         .card-back::before {
@@ -144,8 +153,26 @@
         .card-front {
             background: linear-gradient(180deg, #FCE7F3 0%, #F8BBD0 100%);
             border: 2px solid #F06292;
-            transform: rotateY(180deg);
+            transform: rotateY(180deg) translateZ(1px);
             box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3);
+            z-index: 1;
+            opacity: 0;
+            visibility: hidden;
+        }
+
+        /* Prevent iOS Safari 3D backface bleed-through completely */
+        .card-container.flipped .card-back,
+        .card-container.matched .card-back {
+            opacity: 0;
+            visibility: hidden;
+            z-index: 1;
+        }
+
+        .card-container.flipped .card-front,
+        .card-container.matched .card-front {
+            opacity: 1;
+            visibility: visible;
+            z-index: 2;
         }
 
         .card-container.matched .card-front {
@@ -155,9 +182,9 @@
         }
 
         @keyframes pulseMatch {
-            0% { transform: rotateY(180deg) scale(1); }
-            50% { transform: rotateY(180deg) scale(1.07); }
-            100% { transform: rotateY(180deg) scale(1); }
+            0% { transform: rotateY(180deg) translateZ(1px) scale(1); }
+            50% { transform: rotateY(180deg) translateZ(1px) scale(1.07); }
+            100% { transform: rotateY(180deg) translateZ(1px) scale(1); }
         }
 
         @keyframes floatSlow {
@@ -193,7 +220,7 @@
         }
     </style>
 </head>
-<body class="font-sans text-blush-100 flex flex-col items-center justify-between min-h-screen p-3 sm:p-5 relative">
+<body class="font-sans text-blush-100 flex flex-col items-center justify-between min-h-screen px-3 sm:p-5 relative">
 
     <!-- Confetti Canvas Overlay (Strictly non-blocking) -->
     <canvas id="confetti-canvas" class="fixed inset-0 pointer-events-none z-50 decorative-layer"></canvas>
@@ -496,17 +523,14 @@
                     </button>
                 </div>
 
-                <!-- Integration Link to Kevin & Nelli's Photobooth -->
-                <a href="https://kepskii.github.io/Kennyphotobooth/" target="_blank" rel="noopener noreferrer" 
+                <!-- Integration Link to Kevin & Nelli's Digital Photobooth -->
+                <a href="https://kepskii.github.io/Kennyphotobooth" target="_blank" rel="noopener noreferrer" 
                    class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-navy-950 via-navy-800 to-navy-950 border border-gold-400/70 hover:border-gold-400 text-gold-300 font-semibold text-xs sm:text-sm transition flex items-center justify-center gap-2 shadow-md">
-                    <span>📸 Lanjut ke Kenny Digital Photobooth</span>
+                    <span>📸 Lanjut Photobooth Yukk!!</span>
                     <svg class="w-4 h-4 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path>
                     </svg>
                 </a>
-                <p class="text-[10px] text-blush-100/55">
-                    Alternatif tautan: <a href="https://kepskii.github.io/Kennyphotobooth/" target="_blank" rel="noopener noreferrer" class="underline hover:text-blush-200">kepskii.github.io/Kennyphotobooth</a>
-                </p>
             </div>
         </div>
     </div>
@@ -892,6 +916,7 @@
             ctx.font = '500 20px "Plus Jakarta Sans", sans-serif';
             ctx.fillStyle = 'rgba(251, 207, 232, 0.6)';
             ctx.fillText('Total Flip', c2x, cardTop + 198);
+
             // Column 3: Mode / Level
             const c3x = 110 + colWidth * 2.5;
             ctx.font = '600 22px "Plus Jakarta Sans", sans-serif';
