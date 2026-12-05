@@ -4,7 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Kenny Memory Match — Kevin & Nelli (30.01.2027)</title>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='44' fill='none' stroke='%23D4AF37' stroke-width='4'/%3E%3Ctext x='50' y='61' text-anchor='middle' fill='%23FF85C0' font-family='Georgia, serif' font-style='italic' font-weight='bold' font-size='34'%3EK%26amp;N%3C/text%3E%3C/svg%3E">
+    <!-- Custom Wedding Favicon (iconfav.png) -->
+    <link rel="icon" type="image/png" href="iconfav.png?v=3">
+    <link rel="shortcut icon" type="image/png" href="iconfav.png?v=3">
+    <link rel="apple-touch-icon" href="iconfav.png?v=3">
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Supabase JS Client -->
@@ -475,7 +478,6 @@
                         <span id="lb-sync-badge" class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[9px] font-semibold">Live</span>
                     </h3>
                     <div class="flex items-center gap-1.5">
-                        <button type="button" id="btn-reset-lb" title="Kosongkan Skor Lokal" class="px-2 py-0.5 rounded text-[10px] text-blush-300/80 hover:text-white bg-navy-950/70 border border-blush-300/20 cursor-pointer">Hapus</button>
                         <button type="button" id="btn-refresh-lb" title="Segarkan Papan Skor" class="px-2 py-0.5 rounded text-[10px] text-blush-100/75 hover:text-blush-200 bg-navy-950/70 border border-blush-200/15 cursor-pointer">↻ Segarkan</button>
                     </div>
                 </div>
@@ -1153,11 +1155,10 @@
             animateConfetti();
         }
 
-        // --- 6. SUPABASE & LEADERBOARD STORAGE ---
+        // --- 6. SUPABASE GLOBAL LEADERBOARD ---
         // Ganti dengan Project URL & Anon Public Key dari Dashboard Supabase kamu
         const SUPABASE_URL = 'https://cpkervhwyvndqrcrhagi.supabase.co';
         const SUPABASE_ANON_KEY = 'sb_publishable_-F40UL8gG58ysSqqH4OI8w_IR5P04Ik';
-        const LB_STORAGE_KEY = 'kenny_memory_leaderboard_clean_v2';
 
         let supabaseClient = null;
         try {
@@ -1171,98 +1172,78 @@
                 supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
             }
         } catch (err) {
-            console.warn('Inisialisasi Supabase dilewati, menggunakan mode lokal:', err);
+            console.warn('Inisialisasi Supabase gagal:', err);
         }
 
-        // Bersihkan cache skor lama secara otomatis
+        // Bersihkan sisa cache skor lokal lama di browser tamu
         try {
+            localStorage.removeItem('kenny_memory_leaderboard_clean_v2');
             localStorage.removeItem('kenny_memory_leaderboard_10lvl_v1');
             localStorage.removeItem('kenny_memory_leaderboard_v1');
         } catch (e) {}
 
-        function loadLocalLeaderboard() {
-            try {
-                const raw = localStorage.getItem(LB_STORAGE_KEY);
-                if (raw) {
-                    const parsed = JSON.parse(raw);
-                    if (Array.isArray(parsed)) return parsed;
-                }
-            } catch (e) {}
-            return [];
-        }
-
-        function saveLocalLeaderboard(level, name, seconds, moves) {
-            const lb = loadLocalLeaderboard();
-            lb.push({ name, level, seconds, moves });
-            lb.sort((a, b) => b.level - a.level || a.seconds - b.seconds || a.moves - b.moves);
-            const top5 = lb.slice(0, 5);
-            try {
-                localStorage.setItem(LB_STORAGE_KEY, JSON.stringify(top5));
-            } catch (e) {}
-            return top5;
-        }
-
         async function saveScoreToLeaderboard(level, name, seconds, moves) {
-            // Selalu simpan ke lokal sebagai cadangan cepat
-            saveLocalLeaderboard(level, name, seconds, moves);
-
-            // Kirim ke Supabase jika sudah dikonfigurasi
-            if (supabaseClient) {
-                try {
-                    const { error } = await supabaseClient
-                        .from('memory_scores')
-                        .insert([{ player_name: name, level: level, seconds: seconds, moves: moves }]);
-                    if (error) console.error('Supabase insert error:', error.message);
-                } catch (err) {
-                    console.error('Supabase connection failed:', err);
-                }
+            if (!supabaseClient) return;
+            try {
+                const { error } = await supabaseClient
+                    .from('memory_scores')
+                    .insert([{ player_name: name, level: level, seconds: seconds, moves: moves }]);
+                if (error) console.error('Supabase insert error:', error.message);
+            } catch (err) {
+                console.error('Supabase connection failed:', err);
             }
         }
 
         async function fetchLeaderboardEntries() {
             const syncBadge = document.getElementById('lb-sync-badge');
-            if (supabaseClient) {
-                try {
-                    const { data, error } = await supabaseClient
-                        .from('memory_scores')
-                        .select('player_name, level, seconds, moves')
-                        .order('level', { ascending: false })
-                        .order('seconds', { ascending: true })
-                        .order('moves', { ascending: true })
-                        .limit(5);
-
-                    if (!error && Array.isArray(data)) {
-                        if (syncBadge) {
-                            syncBadge.textContent = 'Live Cloud';
-                            syncBadge.className = 'px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[9px] font-semibold';
-                        }
-                        return data.map(row => ({
-                            name: row.player_name,
-                            level: row.level,
-                            seconds: row.seconds,
-                            moves: row.moves
-                        }));
-                    }
-                } catch (err) {
-                    console.warn('Gagal mengambil data dari Supabase, menggunakan data lokal:', err);
+            if (!supabaseClient) {
+                if (syncBadge) {
+                    syncBadge.textContent = 'Offline';
+                    syncBadge.className = 'px-1.5 py-0.5 rounded bg-blush-400/20 text-blush-300 text-[9px] font-semibold';
                 }
+                return [];
+            }
+
+            try {
+                const { data, error } = await supabaseClient
+                    .from('memory_scores')
+                    .select('player_name, level, seconds, moves')
+                    .order('level', { ascending: false })
+                    .order('seconds', { ascending: true })
+                    .order('moves', { ascending: true })
+                    .limit(5);
+
+                if (!error && Array.isArray(data)) {
+                    if (syncBadge) {
+                        syncBadge.textContent = 'Live Cloud';
+                        syncBadge.className = 'px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[9px] font-semibold';
+                    }
+                    return data.map(row => ({
+                        name: row.player_name,
+                        level: row.level,
+                        seconds: row.seconds,
+                        moves: row.moves
+                    }));
+                }
+            } catch (err) {
+                console.warn('Gagal mengambil data dari Supabase:', err);
             }
 
             if (syncBadge) {
-                syncBadge.textContent = 'Lokal';
+                syncBadge.textContent = 'Gangguan Koneksi';
                 syncBadge.className = 'px-1.5 py-0.5 rounded bg-gold-400/20 text-gold-300 text-[9px] font-semibold';
             }
-            return loadLocalLeaderboard();
+            return [];
         }
 
         async function renderLeaderboard() {
             const listEl = document.getElementById('leaderboard-list');
-            listEl.innerHTML = `<p class="text-center text-blush-200/60 py-3">Memuat papan skor...</p>`;
+            listEl.innerHTML = `<p class="text-center text-blush-200/60 py-3">Memuat papan skor global...</p>`;
 
             const entries = await fetchLeaderboardEntries();
 
             if (entries.length === 0) {
-                listEl.innerHTML = `<p class="text-center text-blush-200/60 py-3">Belum ada skor tercatat. Jadilah yang pertama!</p>`;
+                listEl.innerHTML = `<p class="text-center text-blush-200/60 py-3">Belum ada skor global tercatat. Jadilah yang pertama!</p>`;
                 return;
             }
 
@@ -1284,18 +1265,24 @@
 
         document.getElementById('btn-refresh-lb').addEventListener('click', () => {
             renderLeaderboard();
-            showToast('Papan skor diperbarui 🔄');
-        });
-
-        document.getElementById('btn-reset-lb').addEventListener('click', () => {
-            try {
-                localStorage.removeItem(LB_STORAGE_KEY);
-            } catch (e) {}
-            renderLeaderboard();
-            showToast('Papan skor lokal dikosongkan 🧹');
+            showToast('Papan skor global diperbarui 🔄');
         });
 
         // --- 7. CORE GAMEPLAY MECHANICS ---
+        // Preload semua foto resmi sejak layar awal agar langsung muncul tanpa jeda
+        const preloadedImages = {};
+        function preloadOfficialPhotos() {
+            officialDeckItems.forEach(item => {
+                if (item.photoUrl && !preloadedImages[item.photoUrl]) {
+                    const img = new Image();
+                    img.decoding = 'async';
+                    img.src = item.photoUrl;
+                    preloadedImages[item.photoUrl] = img;
+                }
+            });
+        }
+        preloadOfficialPhotos();
+
         function shuffleArray(arr) {
             const copy = [...arr];
             for (let i = copy.length - 1; i > 0; i--) {
