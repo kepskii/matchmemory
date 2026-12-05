@@ -471,7 +471,7 @@
 
             <!-- Leaderboard Section -->
             <div class="text-left mb-4">
-                <div class="flex items-center justify-between mb-2">
+                <div class="flex items-center justify-between mb-2 pr-10">
                     <h3 class="text-xs font-bold uppercase tracking-wider text-blush-200 flex items-center gap-1.5">
                         <span>🏆</span> Top 5 Papan Skor
                         <span id="lb-sync-badge" class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[9px] font-semibold">Live</span>
@@ -497,9 +497,9 @@
                 </div>
 
                 <!-- Integration Link to Kevin & Nelli's Photobooth -->
-                <a href="https://bit.ly/KNPhotobooth" target="_blank" rel="noopener noreferrer" 
+                <a href="https://kepskii.github.io/Kennyphotobooth/" target="_blank" rel="noopener noreferrer" 
                    class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-navy-950 via-navy-800 to-navy-950 border border-gold-400/70 hover:border-gold-400 text-gold-300 font-semibold text-xs sm:text-sm transition flex items-center justify-center gap-2 shadow-md">
-                    <span>📸 Lanjut ke Kenny Photobooth</span>
+                    <span>📸 Lanjut ke Kenny Digital Photobooth</span>
                     <svg class="w-4 h-4 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path>
                     </svg>
@@ -1183,10 +1183,38 @@
 
         async function saveScoreToLeaderboard(level, name, seconds, moves) {
             if (!supabaseClient) return;
+            const trimmedName = name.trim();
             try {
+                // Cek apakah nama pemain sudah pernah tercatat sebelumnya (tidak peka huruf besar/kecil)
+                const { data: existingRows, error: fetchError } = await supabaseClient
+                    .from('memory_scores')
+                    .select('id, level, seconds, moves')
+                    .ilike('player_name', trimmedName);
+
+                if (!fetchError && Array.isArray(existingRows) && existingRows.length > 0) {
+                    // Cari rekor terbaik yang sudah ada untuk pemain ini
+                    existingRows.sort((a, b) => (b.level - a.level) || (a.seconds - b.seconds) || (a.moves - b.moves));
+                    const best = existingRows[0];
+
+                    const isBetter =
+                        level > best.level ||
+                        (level === best.level && seconds < best.seconds) ||
+                        (level === best.level && seconds === best.seconds && moves < best.moves);
+
+                    if (isBetter) {
+                        const { error: updateError } = await supabaseClient
+                            .from('memory_scores')
+                            .update({ player_name: trimmedName, level: level, seconds: seconds, moves: moves })
+                            .eq('id', best.id);
+                        if (updateError) console.error('Supabase update error:', updateError.message);
+                    }
+                    return;
+                }
+
+                // Jika belum ada, simpan sebagai entri baru
                 const { error } = await supabaseClient
                     .from('memory_scores')
-                    .insert([{ player_name: name, level: level, seconds: seconds, moves: moves }]);
+                    .insert([{ player_name: trimmedName, level: level, seconds: seconds, moves: moves }]);
                 if (error) console.error('Supabase insert error:', error.message);
             } catch (err) {
                 console.error('Supabase connection failed:', err);
@@ -1200,7 +1228,7 @@
                     syncBadge.textContent = 'Offline';
                     syncBadge.className = 'px-1.5 py-0.5 rounded bg-blush-400/20 text-blush-300 text-[9px] font-semibold';
                 }
-                return [];
+                return { entries: [], errorMsg: null };
             }
 
             try {
@@ -1210,7 +1238,7 @@
                     .order('level', { ascending: false })
                     .order('seconds', { ascending: true })
                     .order('moves', { ascending: true })
-                    .limit(5);
+                    .limit(50);
 
                 if (error) {
                     throw new Error(error.message || JSON.stringify(error));
@@ -1221,13 +1249,25 @@
                         syncBadge.textContent = 'Live Cloud';
                         syncBadge.className = 'px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[9px] font-semibold';
                     }
-                    return {
-                        entries: data.map(row => ({
-                            name: row.player_name,
+
+                    // Saring agar setiap nama pemain hanya muncul 1 kali (ambil rekor terbaiknya)
+                    const uniqueByPlayer = [];
+                    const seenNames = new Set();
+                    for (const row of data) {
+                        const key = (row.player_name || '').trim().toLowerCase();
+                        if (!key || seenNames.has(key)) continue;
+                        seenNames.add(key);
+                        uniqueByPlayer.push({
+                            name: row.player_name.trim(),
                             level: row.level,
                             seconds: row.seconds,
                             moves: row.moves
-                        })),
+                        });
+                        if (uniqueByPlayer.length >= 5) break;
+                    }
+
+                    return {
+                        entries: uniqueByPlayer,
                         errorMsg: null
                     };
                 }
