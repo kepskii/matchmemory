@@ -1,0 +1,1626 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kenny Memory Match — Kevin & Nelli (30.01.2027)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Supabase JS Client -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <!-- Google Fonts: Cinzel, Playfair Display & Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600;1,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        navy: {
+                            950: '#070C1B',
+                            900: '#0B132B',
+                            800: '#16213E',
+                            700: '#223158',
+                        },
+                        blush: {
+                            100: '#FCE7F3',
+                            200: '#F8BBD0',
+                            300: '#F48FB1',
+                            400: '#F06292',
+                            500: '#EC407A',
+                        },
+                        gold: {
+                            300: '#F3E5AB',
+                            400: '#D4AF37',
+                            500: '#B8962E',
+                        }
+                    },
+                    fontFamily: {
+                        serif: ['"Playfair Display"', 'serif'],
+                        cinzel: ['"Cinzel"', 'serif'],
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Base Theme: Deep Navy (#0B132B), Soft Blush Pink (#F8BBD0), Gold (#D4AF37) */
+        body {
+            background-color: #0B132B;
+            background-image: 
+                radial-gradient(circle at 18% 12%, rgba(248, 187, 208, 0.16) 0%, transparent 45%),
+                radial-gradient(circle at 82% 88%, rgba(212, 175, 55, 0.14) 0%, transparent 45%),
+                linear-gradient(165deg, #070C1B 0%, #0B132B 52%, #16213E 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Decorative elements NEVER block pointer events */
+        .decorative-layer {
+            pointer-events: none !important;
+        }
+
+        /* Glowing Pink K&N Monogram Style */
+        .kn-neon-text {
+            font-family: 'Playfair Display', serif;
+            font-style: italic;
+            font-weight: 700;
+            color: #FF85C0;
+            text-shadow: 
+                0 0 8px rgba(244, 143, 177, 0.9),
+                0 0 18px rgba(240, 98, 146, 0.6),
+                0 0 32px rgba(236, 64, 122, 0.4);
+            letter-spacing: -0.03em;
+        }
+
+        .kn-neon-card {
+            font-family: 'Playfair Display', serif;
+            font-style: italic;
+            font-weight: 700;
+            color: #FF8CC6;
+            text-shadow: 
+                0 0 6px rgba(244, 143, 177, 0.95),
+                0 0 14px rgba(240, 98, 146, 0.55);
+        }
+
+        /* 3D Card Flip Mechanics */
+        .perspective-1000 {
+            perspective: 1000px;
+        }
+
+        .card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            text-align: center;
+            transition: transform 0.52s cubic-bezier(0.34, 1.56, 0.64, 1);
+            transform-style: preserve-3d;
+            pointer-events: none;
+        }
+
+        .card-container.flipped .card-inner,
+        .card-container.matched .card-inner {
+            transform: rotateY(180deg);
+        }
+
+        .card-face {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            -webkit-backface-visibility: hidden;
+            backface-visibility: hidden;
+            border-radius: 0.9rem;
+            overflow: hidden;
+            pointer-events: none;
+        }
+
+        /* Card Back: Deep Navy with Gold Frame & Botanical Wreath */
+        .card-back {
+            background: radial-gradient(circle at center, #16213E 0%, #0B132B 75%, #070C1B 100%);
+            border: 1.5px solid rgba(212, 175, 55, 0.65);
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.42), inset 0 0 14px rgba(248, 187, 208, 0.14);
+        }
+
+        .card-back::before {
+            content: '';
+            position: absolute;
+            inset: 4px;
+            border: 1px solid rgba(212, 175, 55, 0.32);
+            border-radius: 0.65rem;
+            pointer-events: none;
+        }
+
+        /* Card Front: Soft Blush Pink Gradient */
+        .card-front {
+            background: linear-gradient(180deg, #FCE7F3 0%, #F8BBD0 100%);
+            border: 2px solid #F06292;
+            transform: rotateY(180deg);
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3);
+        }
+
+        .card-container.matched .card-front {
+            border-color: #D4AF37;
+            box-shadow: 0 0 18px rgba(244, 143, 177, 0.7), 0 0 10px rgba(212, 175, 55, 0.85);
+            animation: pulseMatch 0.55s ease-out;
+        }
+
+        @keyframes pulseMatch {
+            0% { transform: rotateY(180deg) scale(1); }
+            50% { transform: rotateY(180deg) scale(1.07); }
+            100% { transform: rotateY(180deg) scale(1); }
+        }
+
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-5px); }
+        }
+
+        .animate-float {
+            animation: floatSlow 3.5s ease-in-out infinite;
+        }
+
+        @keyframes toastPop {
+            0% { opacity: 0; transform: translate(-50%, 10px) scale(0.95); }
+            15% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+            85% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+            100% { opacity: 0; transform: translate(-50%, -8px) scale(0.95); }
+        }
+
+        .animate-toast {
+            animation: toastPop 1.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 5px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(11, 19, 43, 0.45);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(244, 143, 177, 0.5);
+            border-radius: 9999px;
+        }
+    </style>
+</head>
+<body class="font-sans text-blush-100 flex flex-col items-center justify-between min-h-screen p-3 sm:p-5 relative">
+
+    <!-- Confetti Canvas Overlay (Strictly non-blocking) -->
+    <canvas id="confetti-canvas" class="fixed inset-0 pointer-events-none z-50 decorative-layer"></canvas>
+
+    <!-- Match Celebration Toast (Strictly non-blocking) -->
+    <div id="match-toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-40 pointer-events-none hidden decorative-layer">
+        <div class="px-4 py-1.5 rounded-full bg-navy-900/95 border border-gold-400/75 shadow-lg flex items-center gap-2 backdrop-blur-md">
+            <span class="text-sm">✨</span>
+            <span id="match-toast-text" class="text-xs font-semibold text-blush-200 tracking-wide">Pasangan Cocok!</span>
+        </div>
+    </div>
+
+    <!-- Top Header -->
+    <header class="w-full max-w-lg flex items-center justify-between pt-1 pb-1.5 relative z-20">
+        <div class="flex items-center gap-2.5">
+            <!-- Header Monogram Badge -->
+            <div class="w-10 h-10 rounded-full bg-navy-950 border border-gold-400/70 flex items-center justify-center shadow-md shrink-0">
+                <span class="kn-neon-text text-base leading-none pr-0.5">K&amp;N</span>
+            </div>
+            <div>
+                <p class="text-[10px] uppercase tracking-[0.22em] text-blush-200/85 font-semibold">The Wedding of</p>
+                <p class="font-serif text-sm sm:text-base font-bold text-white leading-tight">
+                    Kevin &amp; Nelli <span class="text-gold-400 font-sans text-xs font-medium ml-1">• 30.01.2027</span>
+                </p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <!-- Ambient Music Toggle -->
+            <button type="button" id="btn-music" title="Musik Latar Romantis" class="p-2.5 rounded-full bg-navy-800/90 hover:bg-navy-700 border border-blush-300/30 text-blush-200/70 transition active:scale-95 shadow-sm cursor-pointer">
+                <svg class="w-4 h-4 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3"></path>
+                </svg>
+            </button>
+
+            <!-- Sound Effects Toggle Button -->
+            <button type="button" id="btn-sound" title="Efek Suara Kartu" class="p-2.5 rounded-full bg-navy-800/90 hover:bg-navy-700 border border-blush-300/30 text-blush-200 transition active:scale-95 shadow-sm cursor-pointer">
+                <svg id="icon-sound-on" class="w-4 h-4 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path>
+                </svg>
+                <svg id="icon-sound-off" class="w-4 h-4 hidden text-blush-300/50 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15zM17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"></path>
+                </svg>
+            </button>
+        </div>
+    </header>
+
+    <!-- MAIN CONTENT AREA -->
+    <main class="w-full max-w-lg flex-1 flex flex-col items-center justify-center my-1.5 relative z-20">
+
+        <!-- 1. WELCOME SCREEN -->
+        <section id="screen-welcome" class="w-full bg-navy-800/85 backdrop-blur-md border border-blush-200/25 rounded-3xl p-6 sm:p-8 shadow-2xl text-center transition-all duration-300">
+            
+            <!-- Glowing Pink K&N Monogram Emblem -->
+            <div class="relative w-32 h-24 mx-auto mb-3 animate-float flex items-center justify-center">
+                <div class="absolute inset-2 rounded-full bg-blush-300/20 blur-xl decorative-layer"></div>
+                <div class="relative w-full h-full rounded-2xl bg-navy-950/90 border border-gold-400/55 flex flex-col items-center justify-center shadow-xl px-3">
+                    <span class="kn-neon-text text-5xl sm:text-[52px] leading-none pr-1">K&amp;N</span>
+                </div>
+            </div>
+
+            <!-- Wedding Date & Venue Badge -->
+            <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-gold-400/15 border border-gold-400/45 text-gold-300 text-xs font-cinzel font-semibold tracking-[0.22em] mb-2">
+                30 . 01 . 2027
+            </div>
+            <p class="text-[11px] text-gold-300/90 font-medium tracking-wide mb-2.5">
+                Masjid Agung Istiqomah Bengkalis • <span class="text-blush-200 font-semibold">#fiNelliwithKevin</span>
+            </p>
+
+            <h1 class="font-serif text-3xl sm:text-4xl font-bold text-white mb-1.5 tracking-tight">
+                Kenny Memory Match
+            </h1>
+            <p class="text-xs sm:text-sm text-blush-100/85 mb-5 leading-relaxed max-w-sm mx-auto">
+                Temukan pasangan kenangan <strong class="text-blush-200 font-semibold">Kevin &amp; Nelli</strong> secepat mungkin dan raih posisi puncak di papan skor!
+            </p>
+
+            <!-- Guest Name Input -->
+            <div class="text-left mb-4">
+                <label for="input-player-name" class="block text-[11px] font-bold uppercase tracking-wider text-blush-200 mb-1.5 ml-1">
+                    Nama Tamu Undangan
+                </label>
+                <input type="text" id="input-player-name" maxlength="22" placeholder="Masukkan Nama Kamu..." 
+                    class="w-full px-4 py-3 rounded-2xl bg-navy-950/90 border border-blush-200/35 text-white placeholder-blush-100/40 focus:outline-none focus:border-blush-300 focus:ring-2 focus:ring-blush-300/25 transition text-sm">
+                <p id="name-error" class="text-xs text-blush-300 mt-1.5 ml-1 hidden">Yuk isi namamu dulu sebelum mulai bermain!</p>
+            </div>
+
+            <!-- 10-Level Stage Selector -->
+            <div class="text-left mb-5">
+                <div class="flex items-center justify-between mb-2 ml-1 mr-1">
+                    <label class="block text-[11px] font-bold uppercase tracking-wider text-blush-200">
+                        Pilih Level (1 – 10)
+                    </label>
+                    <span id="selected-level-desc" class="text-[11px] font-semibold text-gold-300">Lv.1 • 6 Kartu (3 Pasang)</span>
+                </div>
+                <div id="level-grid" class="grid grid-cols-5 gap-2">
+                    <!-- Level 1-10 buttons injected via JS -->
+                </div>
+            </div>
+
+            <!-- Start Button -->
+            <button type="button" id="btn-start" class="w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-blush-300 via-blush-200 to-blush-300 hover:brightness-105 text-navy-950 font-bold text-base shadow-lg shadow-blush-400/25 transition transform active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer">
+                <span id="btn-start-label">Mulai Level 1</span>
+                <svg class="w-5 h-5 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3"></path>
+                </svg>
+            </button>
+
+            <!-- Leaderboard Link -->
+            <div class="mt-4 pt-3 border-t border-blush-200/15 flex items-center justify-center text-xs">
+                <button type="button" id="btn-view-leaderboard" class="text-blush-200 hover:text-white font-medium flex items-center gap-1.5 transition cursor-pointer py-1 px-3">
+                    <span>🏆</span>
+                    <span class="underline underline-offset-4">Lihat Top 5 Papan Skor</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- 2. GAMEPLAY SCREEN -->
+        <section id="screen-game" class="w-full hidden flex-col items-center">
+            
+            <!-- Game Top Status Bar -->
+            <div class="w-full bg-navy-800/90 backdrop-blur-md border border-blush-200/25 rounded-2xl px-3.5 py-2.5 mb-2.5 flex items-center justify-between shadow-lg">
+                <!-- Left: Level Badge & Player -->
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="px-2.5 h-8 rounded-xl bg-gradient-to-br from-blush-300/25 to-gold-400/20 border border-gold-400/55 flex items-center justify-center text-gold-300 font-bold text-xs shrink-0" id="display-level-badge">
+                        LV 1
+                    </div>
+                    <div class="truncate">
+                        <p id="display-level-subtitle" class="text-[10px] uppercase tracking-wider text-blush-200/80 font-semibold truncate">Level 1 / 10</p>
+                        <p id="display-player-name" class="text-xs sm:text-sm font-bold text-white truncate">Tamu</p>
+                    </div>
+                </div>
+
+                <!-- Right: Timer, Moves & Controls -->
+                <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+                    <div class="text-center">
+                        <p class="text-[9px] uppercase tracking-wider text-blush-100/65">Waktu</p>
+                        <p id="display-timer" class="font-mono text-xs sm:text-sm font-bold text-blush-200">00:00</p>
+                    </div>
+                    <div class="text-center">
+                        <p class="text-[9px] uppercase tracking-wider text-blush-100/65">Langkah</p>
+                        <p id="display-moves" class="font-mono text-xs sm:text-sm font-bold text-gold-400">0</p>
+                    </div>
+
+                    <!-- Pause Button -->
+                    <button type="button" id="btn-pause" title="Jeda Permainan" class="p-2 rounded-xl bg-navy-950/80 hover:bg-navy-900 border border-blush-200/25 text-blush-200 transition active:scale-95 cursor-pointer">
+                        <svg id="icon-pause" class="w-3.5 h-3.5 pointer-events-none" fill="currentColor" viewBox="0 0 24 24">
+                            <rect x="6" y="4" width="4" height="16" rx="1"></rect>
+                            <rect x="14" y="4" width="4" height="16" rx="1"></rect>
+                        </svg>
+                        <svg id="icon-play" class="w-3.5 h-3.5 hidden text-gold-400 pointer-events-none" fill="currentColor" viewBox="0 0 24 24">
+                            <polygon points="5,3 19,12 5,21"></polygon>
+                        </svg>
+                    </button>
+
+                    <!-- Restart Button -->
+                    <button type="button" id="btn-restart-ingame" title="Ulangi Level Ini" class="p-2 rounded-xl bg-navy-950/80 hover:bg-navy-900 border border-blush-200/25 text-blush-200 transition active:scale-95 cursor-pointer">
+                        <svg class="w-3.5 h-3.5 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Level Progress Bar -->
+            <div class="w-full mb-2 px-0.5">
+                <div class="w-full h-1.5 rounded-full bg-navy-950/90 border border-blush-200/15 overflow-hidden">
+                    <div id="level-progress-bar" class="h-full bg-gradient-to-r from-blush-400 via-blush-300 to-gold-400 transition-all duration-500" style="width: 10%;"></div>
+                </div>
+            </div>
+
+            <!-- Peek Banner -->
+            <div id="peek-banner" class="w-full mb-2.5 py-1.5 px-4 rounded-xl bg-gradient-to-r from-gold-400/20 via-blush-300/25 to-gold-400/20 border border-gold-400/50 text-center transition-opacity duration-300 decorative-layer">
+                <p class="text-xs font-medium text-blush-100">
+                    👀 Intip posisi kartu... <span id="peek-countdown" class="font-bold text-gold-300 text-sm">3</span>s
+                </p>
+            </div>
+
+            <!-- Card Grid Wrapper with Pause Overlay -->
+            <div class="relative w-full">
+                <!-- Pause Overlay (Only visible when paused) -->
+                <div id="pause-overlay" class="absolute inset-0 bg-navy-950/92 backdrop-blur-md rounded-2xl z-30 hidden flex-col items-center justify-center p-6 border border-gold-400/45 text-center">
+                    <span class="kn-neon-text text-4xl mb-2 pr-1">K&amp;N</span>
+                    <h3 class="font-serif text-2xl font-bold text-white mb-1">Permainan Dijeda</h3>
+                    <p class="text-xs text-blush-100/80 mb-5">Ambil napas sebentar sebelum melanjutkan mencari kenangan Kevin &amp; Nelli.</p>
+                    <button type="button" id="btn-resume" class="px-6 py-2.5 rounded-xl bg-blush-200 hover:bg-blush-100 text-navy-950 font-bold text-sm shadow-lg transition active:scale-95 cursor-pointer">
+                        Lanjutkan Bermain
+                    </button>
+                </div>
+
+                <!-- Dynamic Card Grid -->
+                <div id="card-grid" class="w-full grid grid-cols-3 gap-2 sm:gap-2.5">
+                    <!-- Cards injected dynamically via JS -->
+                </div>
+            </div>
+
+            <!-- Back to Home Link -->
+            <button type="button" id="btn-back-home" class="mt-4 py-1.5 px-3 text-xs text-blush-200/75 hover:text-white transition flex items-center gap-1 cursor-pointer">
+                <svg class="w-3.5 h-3.5 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"></path>
+                </svg>
+                <span>Ganti Nama / Pilih Level</span>
+            </button>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="w-full max-w-lg text-center py-1.5 relative z-20">
+        <p class="text-[11px] text-blush-200/60 tracking-wide">
+            Made with Love for <span class="text-blush-200 font-semibold">Kevin &amp; Nelli</span> • 30 Januari 2027 • Bengkalis
+        </p>
+    </footer>
+
+    <!-- 3. VICTORY / LEADERBOARD MODAL (Hidden by default) -->
+    <div id="modal-victory" class="fixed inset-0 bg-navy-950/85 backdrop-blur-md z-40 hidden items-center justify-center p-4 overflow-y-auto">
+        <div class="w-full max-w-md bg-gradient-to-b from-navy-800 to-navy-900 border-2 border-gold-400/65 rounded-3xl p-5 sm:p-6 shadow-2xl text-center relative my-auto">
+            
+            <!-- Close button -->
+            <button type="button" id="btn-close-modal" class="absolute top-4 right-4 p-2 rounded-full bg-navy-950/75 text-blush-200/80 hover:text-white transition cursor-pointer">
+                <svg class="w-4 h-4 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+                </svg>
+            </button>
+
+            <!-- Victory Header Content -->
+            <div id="victory-stats-block">
+                <div class="inline-flex items-center justify-center w-14 h-14 rounded-full bg-blush-300/20 border border-blush-300 text-2xl mb-2 shadow-inner">
+                    💍
+                </div>
+                <p class="text-[11px] uppercase tracking-[0.22em] text-gold-400 font-bold">Selamat, <span id="victory-player-label">Tamu</span>!</p>
+                <h2 id="victory-title" class="font-serif text-2xl sm:text-3xl font-bold text-white mt-0.5">
+                    Saksi Cinta Sejati Kenny
+                </h2>
+                <p id="victory-subtitle" class="text-xs text-blush-100/80 mt-1 mb-4">
+                    Kamu berhasil menyatukan semua kenangan Kevin &amp; Nelli!
+                </p>
+
+                <!-- Score Summary Pill -->
+                <div class="grid grid-cols-3 gap-2 bg-navy-950/80 border border-blush-400/25 rounded-2xl p-3 mb-3">
+                    <div>
+                        <p class="text-[10px] uppercase text-blush-200/60">Waktu</p>
+                        <p id="final-time" class="font-mono text-base font-bold text-blush-300">00:18</p>
+                    </div>
+                    <div class="border-x border-blush-400/15">
+                        <p class="text-[10px] uppercase text-blush-200/60">Langkah</p>
+                        <p id="final-moves" class="font-mono text-base font-bold text-gold-400">10</p>
+                    </div>
+                    <div>
+                        <p class="text-[10px] uppercase text-blush-200/60">Level</p>
+                        <p id="final-mode" class="text-xs font-bold text-white mt-1">Level 1 / 10</p>
+                    </div>
+                </div>
+
+                <!-- Generated Score Card Image Preview -->
+                <div class="mb-4 bg-navy-950/75 border border-gold-400/35 rounded-2xl p-2.5 flex items-center gap-3 text-left">
+                    <div class="w-16 h-20 rounded-xl overflow-hidden border border-gold-400/50 bg-navy-900 shrink-0 shadow-md">
+                        <img id="score-card-preview" alt="Pratinjau Kartu Skor" class="w-full h-full object-cover">
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <p class="text-xs font-bold text-gold-300 flex items-center gap-1">
+                            <span>🖼️</span> Kartu Skor Siap Dibagikan
+                        </p>
+                        <p class="text-[11px] text-blush-200/75 leading-snug mt-0.5">
+                            Otomatis terlampir saat dibagikan ke WhatsApp dari HP!
+                        </p>
+                        <button type="button" id="btn-download-score" class="mt-1.5 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-navy-800 hover:bg-navy-700 border border-blush-400/35 text-[11px] font-semibold text-blush-200 transition active:scale-95">
+                            <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                            </svg>
+                            <span>Simpan Gambar</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Leaderboard Section -->
+            <div class="text-left mb-4">
+                <div class="flex items-center justify-between mb-2">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-blush-200 flex items-center gap-1.5">
+                        <span>🏆</span> Top 5 Papan Skor
+                        <span id="lb-sync-badge" class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[9px] font-semibold">Live</span>
+                    </h3>
+                    <div class="flex items-center gap-1.5">
+                        <button type="button" id="btn-reset-lb" title="Kosongkan Skor Lokal" class="px-2 py-0.5 rounded text-[10px] text-blush-300/80 hover:text-white bg-navy-950/70 border border-blush-300/20 cursor-pointer">Hapus</button>
+                        <button type="button" id="btn-refresh-lb" title="Segarkan Papan Skor" class="px-2 py-0.5 rounded text-[10px] text-blush-100/75 hover:text-blush-200 bg-navy-950/70 border border-blush-200/15 cursor-pointer">↻ Segarkan</button>
+                    </div>
+                </div>
+                <div id="leaderboard-list" class="bg-navy-950/70 border border-blush-200/20 rounded-2xl p-2.5 space-y-1.5 max-h-40 overflow-y-auto text-xs">
+                    <!-- Injected via JS -->
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="space-y-2.5">
+                <div class="grid grid-cols-2 gap-2.5">
+                    <button id="btn-play-again" class="py-3 px-4 rounded-xl bg-gradient-to-r from-blush-400 via-blush-300 to-blush-400 hover:brightness-105 text-navy-950 font-bold text-xs sm:text-sm transition active:scale-95 shadow-lg shadow-blush-400/20">
+                        Lanjut Level 2 →
+                    </button>
+                    <button id="btn-share-wa" class="py-3 px-4 rounded-xl bg-emerald-500/95 hover:bg-emerald-500 text-white font-bold text-xs sm:text-sm transition active:scale-95 flex items-center justify-center gap-1.5 shadow-lg shadow-emerald-600/20">
+                        <span>Bagikan ke WhatsApp</span>
+                    </button>
+                </div>
+
+                <!-- Integration Link to Kevin & Nelli's Photobooth -->
+                <a href="https://bit.ly/KNPhotobooth" target="_blank" rel="noopener noreferrer" 
+                   class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-navy-950 via-navy-800 to-navy-950 border border-gold-400/70 hover:border-gold-400 text-gold-300 font-semibold text-xs sm:text-sm transition flex items-center justify-center gap-2 shadow-md">
+                    <span>📸 Lanjut ke Kenny Photobooth</span>
+                    <svg class="w-4 h-4 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path>
+                    </svg>
+                </a>
+                <p class="text-[10px] text-blush-100/55">
+                    Alternatif tautan: <a href="https://kepskii.github.io/Kennyphotobooth/" target="_blank" rel="noopener noreferrer" class="underline hover:text-blush-200">kepskii.github.io/Kennyphotobooth</a>
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Offscreen High-Res Canvas for Score Card Generation -->
+    <canvas id="score-card-canvas" width="1080" height="1350" class="hidden"></canvas>
+
+    <script>
+        // --- 1. 10-LEVEL STAGE CONFIGURATION ---
+        const LEVELS = [
+            { level: 1, title: 'Awal Pertemuan', cols: 3, pairs: 3, peekSec: 3, gridClass: 'grid-cols-3' },
+            { level: 2, title: 'Sapa Pertama', cols: 3, pairs: 3, peekSec: 2, gridClass: 'grid-cols-3' },
+            { level: 3, title: 'Kopi Berdua', cols: 4, pairs: 6, peekSec: 3, gridClass: 'grid-cols-4' },
+            { level: 4, title: 'Cerita Kita', cols: 4, pairs: 6, peekSec: 2, gridClass: 'grid-cols-4' },
+            { level: 5, title: 'Bengkalis – PKU', cols: 4, pairs: 8, peekSec: 3, gridClass: 'grid-cols-4' },
+            { level: 6, title: 'Rindu Terbayar', cols: 4, pairs: 8, peekSec: 2, gridClass: 'grid-cols-4' },
+            { level: 7, title: 'Janji Suci', cols: 4, pairs: 8, peekSec: 2, gridClass: 'grid-cols-4' },
+            { level: 8, title: 'Menuju Halal', cols: 5, pairs: 10, peekSec: 2, gridClass: 'grid-cols-5' },
+            { level: 9, title: '30 Januari 2027', cols: 5, pairs: 10, peekSec: 1, gridClass: 'grid-cols-5' },
+            { level: 10, title: 'Grand Finale K&N', cols: 6, pairs: 12, peekSec: 1, gridClass: 'grid-cols-4 sm:grid-cols-6' }
+        ];
+
+        // --- 2. OFFICIAL WEDDING CARD DECK (6 OFFICIAL PHOTOS + 6 SIGNATURE ICONS = 12 UNIQUE PAIRS) ---
+        const officialDeckItems = [
+            {
+                id: 'couple-rings',
+                label: 'Nelli & Kevin',
+                photoUrl: 'foto1.png',
+                fallbackSvg: `<svg viewBox="0 0 64 64" class="w-10 h-10 sm:w-12 sm:h-12">
+                        <circle cx="24" cy="24" r="7" fill="#0F172A"/>
+                        <path d="M13 48 C13 38 35 38 35 48 Z" fill="#0F172A"/>
+                        <circle cx="41" cy="25" r="6.5" fill="#DB2777"/>
+                        <path d="M31 48 C31 38 51 38 51 48 Z" fill="#F472B6" stroke="#0F172A" stroke-width="1.5"/>
+                      </svg>`
+            },
+            {
+                id: 'nelli-smile',
+                label: 'Nelli',
+                photoUrl: 'foto2.png',
+                fallbackSvg: `<svg viewBox="0 0 64 64" class="w-10 h-10 sm:w-12 sm:h-12">
+                        <circle cx="32" cy="32" r="22" fill="#F472B6" stroke="#0F172A" stroke-width="2"/>
+                        <path d="M32 22 C35 17, 42 20, 32 29 C22 20, 29 17, 32 22 Z" fill="#FCE7F3"/>
+                      </svg>`
+            },
+            {
+                id: 'kevin-ring',
+                label: 'Kevin',
+                photoUrl: 'foto3.png',
+                fallbackSvg: `<svg viewBox="0 0 64 64" class="w-10 h-10 sm:w-12 sm:h-12">
+                        <circle cx="32" cy="32" r="22" fill="#0F172A" stroke="#FBBF24" stroke-width="2"/>
+                        <text x="32" y="38" text-anchor="middle" fill="#FF85C0" font-family="Playfair Display, serif" font-style="italic" font-weight="bold" font-size="20">K</text>
+                      </svg>`
+            },
+            {
+                id: 'couple-bouquet',
+                label: '#fiNelliwithKevin',
+                photoUrl: 'foto4.png',
+                fallbackSvg: `<svg viewBox="0 0 64 64" class="w-10 h-10 sm:w-12 sm:h-12">
+                        <polygon points="22,34 42,34 32,54" fill="#FBBF24" stroke="#0F172A" stroke-width="2"/>
+                        <circle cx="24" cy="27" r="7" fill="#F472B6" stroke="#0F172A" stroke-width="1.5"/>
+                        <circle cx="40" cy="27" r="7" fill="#F9A8D4" stroke="#0F172A" stroke-width="1.5"/>
+                        <circle cx="32" cy="21" r="8" fill="#DB2777" stroke="#0F172A" stroke-width="1.5"/>
+                      </svg>`
+            },
+            {
+                id: 'nelli-ring-pose',
+                label: 'She Said Yes!',
+                photoUrl: 'foto5.png',
+                fallbackSvg: `<svg viewBox="0 0 64 64" class="w-10 h-10 sm:w-12 sm:h-12">
+                        <circle cx="32" cy="32" r="22" fill="#0F172A" stroke="#FBBF24" stroke-width="2"/>
+                        <text x="32" y="38" text-anchor="middle" fill="#FF85C0" font-family="Playfair Display, serif" font-style="italic" font-weight="bold" font-size="20">N</text>
+                      </svg>`
+            },
+            {
+                id: 'kevin-portrait',
+                label: 'The Groom',
+                photoUrl: 'foto6.png',
+                fallbackSvg: `<svg viewBox="0 0 64 64" class="w-10 h-10 sm:w-12 sm:h-12">
+                        <circle cx="32" cy="32" r="24" fill="#0F172A" stroke="#FBBF24" stroke-width="2.5"/>
+                        <text x="32" y="38" text-anchor="middle" fill="#FF85C0" font-family="Playfair Display, serif" font-style="italic" font-weight="bold" font-size="18">K&amp;N</text>
+                      </svg>`
+            },
+            {
+                id: 'wedding-rings-icon',
+                label: '30.01.2027',
+                photoUrl: null,
+                fallbackSvg: `<svg viewBox="0 0 64 64" class="w-10 h-10 sm:w-12 sm:h-12">
+                        <circle cx="25" cy="38" r="13" fill="none" stroke="#D97706" stroke-width="3.5"/>
+                        <circle cx="39" cy="38" r="13" fill="none" stroke="#0F172A" stroke-width="3.5"/>
+                        <polygon points="39,15 33,22 39,27 45,22" fill="#F472B6" stroke="#0F172A" stroke-width="1.5"/>
+                        <path d="M25 13 L26.5 17 L30.5 18.5 L26.5 20 L25 24 L23.5 20 L19.5 18.5 L23.5 17 Z" fill="#FBBF24"/>
+                      </svg>`
+            },
+            {
+                id: 'bengkalis-pku-icon',
+                label: 'Bengkalis - PKU',
+                photoUrl: null,
+                fallbackSvg: `<svg viewBox="0 0 64 64" class="w-10 h-10 sm:w-12 sm:h-12">
+                        <path d="M10 42 L54 42 L48 50 L16 50 Z" fill="#0F172A"/>
+                        <rect x="20" y="30" width="24" height="12" rx="2" fill="#F472B6" stroke="#0F172A" stroke-width="2"/>
+                        <rect x="26" y="22" width="12" height="8" rx="1.5" fill="#FBBF24"/>
+                        <path d="M8 54 Q16 51 24 54 T40 54 T56 54" fill="none" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round"/>
+                        <path d="M47 16 C49 13, 53 15, 47 20 C41 15, 45 13, 47 16 Z" fill="#DB2777"/>
+                      </svg>`
+            },
+            {
+                id: 'masjid-agung-icon',
+                label: 'Masjid Istiqomah',
+                photoUrl: null,
+                fallbackSvg: `<svg viewBox="0 0 64 64" class="w-10 h-10 sm:w-12 sm:h-12">
+                        <path d="M20 34 C20 22, 44 22, 44 34 Z" fill="#FBBF24" stroke="#0F172A" stroke-width="2"/>
+                        <rect x="16" y="34" width="32" height="18" rx="2" fill="#0F172A"/>
+                        <path d="M28 52 L28 42 C28 39, 36 39, 36 42 L36 52 Z" fill="#F472B6"/>
+                        <circle cx="32" cy="17" r="2.5" fill="#DB2777"/>
+                      </svg>`
+            },
+            {
+                id: 'coffee-date-icon',
+                label: 'Coffee Date',
+                photoUrl: null,
+                fallbackSvg: `<svg viewBox="0 0 64 64" class="w-10 h-10 sm:w-12 sm:h-12">
+                        <rect x="18" y="26" width="24" height="22" rx="4" fill="#0F172A"/>
+                        <path d="M42 30 H47 C50 30, 50 42, 47 42 H42" fill="none" stroke="#0F172A" stroke-width="3"/>
+                        <path d="M30 33 C32 30, 36 32, 30 38 C24 32, 28 30, 30 33 Z" fill="#F472B6"/>
+                        <path d="M25 18 Q23 14 25 10 M33 18 Q31 14 33 10" fill="none" stroke="#D97706" stroke-width="2.5" stroke-linecap="round"/>
+                      </svg>`
+            },
+            {
+                id: 'love-letter-icon',
+                label: 'Surat Cinta',
+                photoUrl: null,
+                fallbackSvg: `<svg viewBox="0 0 64 64" class="w-10 h-10 sm:w-12 sm:h-12">
+                        <rect x="12" y="20" width="40" height="28" rx="4" fill="#FCE7F3" stroke="#0F172A" stroke-width="2.5"/>
+                        <path d="M13 22 L32 36 L51 22" fill="none" stroke="#0F172A" stroke-width="2.5" stroke-linejoin="round"/>
+                        <path d="M32 32 C34 29, 39 31, 32 37 C25 31, 30 29, 32 32 Z" fill="#DB2777"/>
+                      </svg>`
+            },
+            {
+                id: 'monogram-kn-icon',
+                label: 'Kenny Forever',
+                photoUrl: null,
+                fallbackSvg: `<svg viewBox="0 0 64 64" class="w-10 h-10 sm:w-12 sm:h-12">
+                        <circle cx="32" cy="32" r="23" fill="#0F172A" stroke="#FBBF24" stroke-width="2.5"/>
+                        <text x="32" y="38" text-anchor="middle" fill="#FF85C0" font-family="Playfair Display, serif" font-style="italic" font-weight="bold" font-size="18">K&amp;N</text>
+                      </svg>`
+            }
+        ];
+
+        // --- 3. GAME STATE ---
+        let state = {
+            playerName: '',
+            currentLevel: 1, // 1 to 10
+            maxUnlockedLevel: 1,
+            cards: [],
+            flippedCards: [],
+            matchedPairs: 0,
+            totalPairs: 3,
+            moves: 0,
+            seconds: 0,
+            timerInterval: null,
+            peekInterval: null,
+            isLocked: true,
+            isPaused: false,
+            gameStarted: false,
+            lastBadgeTitle: 'Saksi Cinta Sejati Kenny',
+            scoreCardDataUrl: ''
+        };
+
+        const UNLOCK_STORAGE_KEY = 'kenny_memory_unlocked_level_v1';
+        try {
+            const savedUnlock = parseInt(localStorage.getItem(UNLOCK_STORAGE_KEY), 10);
+            if (savedUnlock >= 1 && savedUnlock <= 10) {
+                state.maxUnlockedLevel = savedUnlock;
+            }
+        } catch (e) {}
+
+        function renderLevelSelector() {
+            const grid = document.getElementById('level-grid');
+            const descEl = document.getElementById('selected-level-desc');
+            const startLabel = document.getElementById('btn-start-label');
+            if (!grid) return;
+
+            const activeCfg = LEVELS[state.currentLevel - 1] || LEVELS[0];
+            if (descEl) {
+                descEl.textContent = `Lv.${activeCfg.level} • ${activeCfg.pairs * 2} Kartu (${activeCfg.title})`;
+            }
+            if (startLabel) {
+                startLabel.textContent = `Mulai Level ${activeCfg.level}`;
+            }
+
+            grid.innerHTML = LEVELS.map(cfg => {
+                const isSelected = cfg.level === state.currentLevel;
+                const isCompleted = cfg.level < state.maxUnlockedLevel;
+                const badgeIcon = isCompleted ? '★' : (cfg.level === 10 ? '👑' : '');
+                return `
+                    <button type="button" data-level="${cfg.level}"
+                        class="level-select-btn py-2 px-1 rounded-xl border text-center transition cursor-pointer flex flex-col items-center justify-center relative ${
+                            isSelected
+                                ? 'border-2 border-blush-300 bg-blush-300/20 text-white shadow-md shadow-blush-400/20'
+                                : 'border-blush-200/25 bg-navy-950/75 hover:bg-navy-900 text-blush-100/80'
+                        }">
+                        <span class="text-xs font-extrabold leading-none">${cfg.level}</span>
+                        <span class="text-[9px] text-gold-300 mt-0.5 leading-none">${badgeIcon || `${cfg.pairs * 2}k`}</span>
+                    </button>
+                `;
+            }).join('');
+
+            grid.querySelectorAll('.level-select-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.currentLevel = parseInt(btn.dataset.level, 10);
+                    renderLevelSelector();
+                });
+            });
+        }
+
+        document.getElementById('btn-play-again').addEventListener('click', () => {
+            modalVictory.classList.add('hidden');
+            modalVictory.classList.remove('flex');
+            if (!state.playerName) {
+                screenGame.classList.add('hidden');
+                screenWelcome.classList.remove('hidden');
+                return;
+            }
+            if (state.currentLevel < 10) {
+                state.currentLevel++;
+            } else {
+                state.currentLevel = 1;
+            }
+            renderLevelSelector();
+            startGame();
+        });
+
+        // --- SCORE CARD GENERATOR (1080x1350 PORTRAIT PNG) ---
+        function drawRoundedRect(ctx, x, y, w, h, r) {
+            ctx.beginPath();
+            ctx.moveTo(x + r, y);
+            ctx.lineTo(x + w - r, y);
+            ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+            ctx.lineTo(x + w, y + h - r);
+            ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+            ctx.lineTo(x + r, y + h);
+            ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+            ctx.lineTo(x, y + r);
+            ctx.quadraticCurveTo(x, y, x + r, y);
+            ctx.closePath();
+        }
+
+        function generateScoreCardImage() {
+            const canvas = document.getElementById('score-card-canvas');
+            const ctx = canvas.getContext('2d');
+            const W = 1080;
+            const H = 1350;
+
+            // 1. Deep Navy Gradient Background
+            const bgGrad = ctx.createLinearGradient(0, 0, W, H);
+            bgGrad.addColorStop(0, '#080E1E');
+            bgGrad.addColorStop(0.5, '#0F172A');
+            bgGrad.addColorStop(1, '#1E293B');
+            ctx.fillStyle = bgGrad;
+            ctx.fillRect(0, 0, W, H);
+
+            // 2. Subtle Blush Pink & Gold Radial Glows
+            const pinkGlow = ctx.createRadialGradient(W * 0.5, H * 0.22, 40, W * 0.5, H * 0.22, 520);
+            pinkGlow.addColorStop(0, 'rgba(244, 114, 182, 0.26)');
+            pinkGlow.addColorStop(1, 'rgba(244, 114, 182, 0)');
+            ctx.fillStyle = pinkGlow;
+            ctx.fillRect(0, 0, W, H);
+
+            const goldGlow = ctx.createRadialGradient(W * 0.5, H * 0.85, 30, W * 0.5, H * 0.85, 480);
+            goldGlow.addColorStop(0, 'rgba(251, 191, 36, 0.14)');
+            goldGlow.addColorStop(1, 'rgba(251, 191, 36, 0)');
+            ctx.fillStyle = goldGlow;
+            ctx.fillRect(0, 0, W, H);
+
+            // 3. Double Golden Ornamental Border Frame
+            ctx.strokeStyle = 'rgba(251, 191, 36, 0.65)';
+            ctx.lineWidth = 4;
+            drawRoundedRect(ctx, 44, 44, W - 88, H - 88, 42);
+            ctx.stroke();
+
+            ctx.strokeStyle = 'rgba(244, 114, 182, 0.35)';
+            ctx.lineWidth = 2;
+            drawRoundedRect(ctx, 64, 64, W - 128, H - 128, 30);
+            ctx.stroke();
+
+            // 4. Top Glowing Pink Serif Italic "K&N" Monogram
+            ctx.save();
+            ctx.textAlign = 'center';
+            ctx.font = 'italic bold 136px "Playfair Display", Georgia, serif';
+            ctx.fillStyle = '#FF85C0';
+            ctx.shadowColor = 'rgba(244, 114, 182, 0.9)';
+            ctx.shadowBlur = 32;
+            ctx.fillText('K&N', W / 2, 225);
+            ctx.restore();
+
+            // 5. Game Subtitle & Divider
+            ctx.textAlign = 'center';
+            ctx.font = '700 32px "Cinzel", Georgia, serif';
+            ctx.fillStyle = '#FDE68A';
+            ctx.fillText('KENNY MEMORY MATCH', W / 2, 295);
+
+            ctx.font = '500 24px "Plus Jakarta Sans", sans-serif';
+            ctx.fillStyle = 'rgba(251, 207, 232, 0.78)';
+            ctx.fillText('OFFICIAL WEDDING MINI-GAME SCORE CARD', W / 2, 340);
+
+            // Ornamental Gold Line
+            ctx.strokeStyle = 'rgba(251, 191, 36, 0.45)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(260, 380);
+            ctx.lineTo(820, 380);
+            ctx.stroke();
+
+            // 6. Player Name & Earned Title Pill
+            ctx.font = '600 24px "Plus Jakarta Sans", sans-serif';
+            ctx.fillStyle = '#F9A8D4';
+            ctx.fillText('PEMAIN', W / 2, 448);
+
+            ctx.font = '700 62px "Playfair Display", Georgia, serif';
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillText(state.playerName || 'Tamu Undangan', W / 2, 520);
+
+            // Badge Pill
+            const badgeText = `💍 ${state.lastBadgeTitle}`;
+            drawRoundedRect(ctx, 210, 558, W - 420, 64, 32);
+            ctx.fillStyle = 'rgba(244, 114, 182, 0.18)';
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(244, 114, 182, 0.55)';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            ctx.font = '600 28px "Plus Jakarta Sans", sans-serif';
+            ctx.fillStyle = '#FCE7F3';
+            ctx.fillText(badgeText, W / 2, 600);
+
+            // 7. Glassmorphic Stat Boxes (Waktu, Langkah, Mode)
+            const cardTop = 675;
+            const cardHeight = 250;
+
+            // Main Stat Container
+            drawRoundedRect(ctx, 110, cardTop, W - 220, cardHeight, 36);
+            ctx.fillStyle = 'rgba(8, 14, 30, 0.78)';
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(251, 191, 36, 0.5)';
+            ctx.lineWidth = 2.5;
+            ctx.stroke();
+
+            // Vertical dividers inside stat container
+            const colWidth = (W - 220) / 3;
+            ctx.strokeStyle = 'rgba(244, 114, 182, 0.22)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(110 + colWidth, cardTop + 36);
+            ctx.lineTo(110 + colWidth, cardTop + cardHeight - 36);
+            ctx.moveTo(110 + colWidth * 2, cardTop + 36);
+            ctx.lineTo(110 + colWidth * 2, cardTop + cardHeight - 36);
+            ctx.stroke();
+
+            // Column 1: Waktu
+            const c1x = 110 + colWidth * 0.5;
+            ctx.font = '600 22px "Plus Jakarta Sans", sans-serif';
+            ctx.fillStyle = 'rgba(251, 207, 232, 0.7)';
+            ctx.fillText('WAKTU', c1x, cardTop + 76);
+
+            ctx.font = '700 54px monospace';
+            ctx.fillStyle = '#F9A8D4';
+            ctx.fillText(formatTime(state.seconds), c1x, cardTop + 152);
+
+            ctx.font = '500 20px "Plus Jakarta Sans", sans-serif';
+            ctx.fillStyle = 'rgba(251, 207, 232, 0.6)';
+            ctx.fillText('Menit : Detik', c1x, cardTop + 198);
+
+            // Column 2: Langkah
+            const c2x = 110 + colWidth * 1.5;
+            ctx.font = '600 22px "Plus Jakarta Sans", sans-serif';
+            ctx.fillStyle = 'rgba(251, 207, 232, 0.7)';
+            ctx.fillText('LANGKAH', c2x, cardTop + 76);
+
+            ctx.font = '700 54px monospace';
+            ctx.fillStyle = '#FBBF24';
+            ctx.fillText(`${state.moves}x`, c2x, cardTop + 152);
+
+            ctx.font = '500 20px "Plus Jakarta Sans", sans-serif';
+            ctx.fillStyle = 'rgba(251, 207, 232, 0.6)';
+            ctx.fillText('Total Flip', c2x, cardTop + 198);
+            // Column 3: Mode / Level
+            const c3x = 110 + colWidth * 2.5;
+            ctx.font = '600 22px "Plus Jakarta Sans", sans-serif';
+            ctx.fillStyle = 'rgba(251, 207, 232, 0.7)';
+            ctx.fillText('STAGE', c3x, cardTop + 76);
+
+            const lvlCfg = LEVELS[state.currentLevel - 1] || LEVELS[0];
+            ctx.font = '700 42px "Plus Jakarta Sans", sans-serif';
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillText(`Level ${lvlCfg.level}/10`, c3x, cardTop + 148);
+
+            ctx.font = '600 22px "Plus Jakarta Sans", sans-serif';
+            ctx.fillStyle = '#FDE68A';
+            ctx.fillText(`${lvlCfg.pairs * 2} Kartu`, c3x, cardTop + 198);
+
+            // 8. Wedding Footer Section
+            ctx.font = 'italic 700 46px "Playfair Display", Georgia, serif';
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillText('Kevin & Nelli', W / 2, 1055);
+
+            ctx.font = '600 26px "Cinzel", Georgia, serif';
+            ctx.fillStyle = '#FBBF24';
+            ctx.fillText('30 Januari 2027 • Masjid Agung Istiqomah Bengkalis', W / 2, 1110);
+
+            // Bottom URL Pill
+            drawRoundedRect(ctx, 190, 1160, W - 380, 68, 34);
+            ctx.fillStyle = 'rgba(251, 191, 36, 0.14)';
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(251, 191, 36, 0.45)';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            ctx.font = '600 25px "Plus Jakarta Sans", sans-serif';
+            ctx.fillStyle = '#FCE7F3';
+            ctx.fillText('Mainkan di: kepskii.github.io/matchmemory', W / 2, 1203);
+
+            state.scoreCardDataUrl = canvas.toDataURL('image/png');
+            const previewImg = document.getElementById('score-card-preview');
+            if (previewImg) {
+                previewImg.src = state.scoreCardDataUrl;
+            }
+            return canvas;
+        }
+
+        function downloadScoreCardPng() {
+            const canvas = document.getElementById('score-card-canvas');
+            if (!state.scoreCardDataUrl) generateScoreCardImage();
+            const link = document.createElement('a');
+            link.download = 'kenny-memory-score.png';
+            link.href = canvas.toDataURL('image/png');
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        document.getElementById('btn-download-score').addEventListener('click', () => {
+            downloadScoreCardPng();
+            showToast('Gambar kartu skor berhasil disimpan! 🖼️');
+        });
+
+        // WhatsApp Share Button with Score Card Image + Custom Message
+        document.getElementById('btn-share-wa').addEventListener('click', async () => {
+            const timeStr = formatTime(state.seconds);
+            const playerName = state.playerName || 'Tamu Undangan';
+            const shareText = `Halo! Aku baru aja main *Kenny Memory Match* (Level ${state.currentLevel}/10) untuk pernikahan *Kevin & Nelli (30 Januari 2027 — Masjid Agung Istiqomah Bengkalis)* 💍✨\n\n` +
+                              `🏆 Pemain: ${playerName}\n` +
+                              `⏱️ Waktu: ${timeStr} (${state.moves} langkah)\n\n` +
+                              `Kamu bisa ngalahin skorku ngga? yuk cobain sekarang di https://kepskii.github.io/matchmemory/`;
+
+            const canvas = generateScoreCardImage();
+
+            try {
+                const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+                const file = new File([blob], 'kenny-memory-score.png', { type: 'image/png' });
+
+                if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                    await navigator.share({
+                        files: [file],
+                        text: shareText,
+                        title: 'Kenny Memory Match Score'
+                    });
+                    return;
+                }
+            } catch (err) {
+                if (err && err.name === 'AbortError') return;
+                console.warn('Web Share API dengan file tidak tersedia, beralih ke unduh + WhatsApp Web:', err);
+            }
+
+            // Desktop / Fallback: Download score card image & open WhatsApp with pre-filled text
+            downloadScoreCardPng();
+            showToast('Kartu skor diunduh! Membuka WhatsApp...');
+            const waUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(shareText)}`;
+            window.open(waUrl, '_blank', 'noopener,noreferrer');
+        });
+
+        // --- 4. SOUND EFFECTS & AMBIENT ROMANTIC CHIME (WEB AUDIO API) ---
+        let audioCtx = null;
+        let soundEnabled = true;
+        let musicEnabled = false;
+        let musicInterval = null;
+
+        function ensureAudioContext() {
+            if (!audioCtx) {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                if (AudioContext) audioCtx = new AudioContext();
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume().catch(() => {});
+            }
+        }
+
+        function playTone(freq, type = 'sine', duration = 0.14, gainVal = 0.08, delay = 0) {
+            if (!soundEnabled) return;
+            try {
+                ensureAudioContext();
+                if (!audioCtx) return;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+                gain.gain.setValueAtTime(gainVal, audioCtx.currentTime + delay);
+                gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + delay + duration);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(audioCtx.currentTime + delay);
+                osc.stop(audioCtx.currentTime + delay + duration);
+            } catch (e) {}
+        }
+
+        function playFlipSound() {
+            playTone(520, 'sine', 0.08, 0.06, 0);
+        }
+
+        function playMatchSound() {
+            playTone(587.33, 'triangle', 0.18, 0.09, 0);    // D5
+            playTone(739.99, 'triangle', 0.18, 0.09, 0.07); // F#5
+            playTone(880.00, 'triangle', 0.28, 0.10, 0.14); // A5
+        }
+
+        function playVictorySound() {
+            const notes = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
+            notes.forEach((freq, i) => {
+                playTone(freq, 'triangle', 0.35, 0.11, i * 0.11);
+            });
+        }
+
+        function toggleAmbientMusic() {
+            musicEnabled = !musicEnabled;
+            const btnMusic = document.getElementById('btn-music');
+            if (musicEnabled) {
+                ensureAudioContext();
+                btnMusic.classList.add('border-gold-400', 'text-gold-300', 'bg-navy-700');
+                const arpeggio = [261.63, 329.63, 392.00, 493.88, 523.25, 493.88, 392.00, 329.63];
+                let step = 0;
+                musicInterval = setInterval(() => {
+                    if (!musicEnabled || !audioCtx) return;
+                    try {
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(arpeggio[step % arpeggio.length], audioCtx.currentTime);
+                        gain.gain.setValueAtTime(0.025, audioCtx.currentTime);
+                        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.55);
+                        osc.connect(gain);
+                        gain.connect(audioCtx.destination);
+                        osc.start();
+                        osc.stop(audioCtx.currentTime + 0.55);
+                        step++;
+                    } catch (e) {}
+                }, 480);
+                showToast('Musik latar romantis aktif 🎵');
+            } else {
+                btnMusic.classList.remove('border-gold-400', 'text-gold-300', 'bg-navy-700');
+                if (musicInterval) {
+                    clearInterval(musicInterval);
+                    musicInterval = null;
+                }
+            }
+        }
+
+        document.getElementById('btn-music').addEventListener('click', toggleAmbientMusic);
+
+        document.getElementById('btn-sound').addEventListener('click', () => {
+            soundEnabled = !soundEnabled;
+            document.getElementById('icon-sound-on').classList.toggle('hidden', !soundEnabled);
+            document.getElementById('icon-sound-off').classList.toggle('hidden', soundEnabled);
+            if (soundEnabled) playFlipSound();
+        });
+
+        // --- 5. UI HELPERS & CONFETTI ---
+        const screenWelcome = document.getElementById('screen-welcome');
+        const screenGame = document.getElementById('screen-game');
+        const cardGrid = document.getElementById('card-grid');
+        const modalVictory = document.getElementById('modal-victory');
+        const victoryStatsBlock = document.getElementById('victory-stats-block');
+        const pauseOverlay = document.getElementById('pause-overlay');
+
+        function formatTime(sec) {
+            const m = Math.floor(sec / 60).toString().padStart(2, '0');
+            const s = (sec % 60).toString().padStart(2, '0');
+            return `${m}:${s}`;
+        }
+
+        let toastTimeout = null;
+        function showToast(msg) {
+            const toast = document.getElementById('match-toast');
+            const toastText = document.getElementById('match-toast-text');
+            if (!toast || !toastText) return;
+            toastText.textContent = msg;
+            toast.classList.remove('hidden', 'animate-toast');
+            void toast.offsetWidth; // trigger reflow
+            toast.classList.add('animate-toast');
+            if (toastTimeout) clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 1850);
+        }
+
+        function launchConfetti() {
+            const canvas = document.getElementById('confetti-canvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+
+            const colors = ['#F8BBD0', '#F06292', '#D4AF37', '#FCE7F3', '#FF85C0', '#FFFFFF'];
+            const pieces = Array.from({ length: 85 }, () => ({
+                x: Math.random() * canvas.width,
+                y: -20 - Math.random() * canvas.height * 0.4,
+                w: 6 + Math.random() * 6,
+                h: 10 + Math.random() * 8,
+                color: colors[Math.floor(Math.random() * colors.length)],
+                vx: (Math.random() - 0.5) * 3.5,
+                vy: 2.5 + Math.random() * 4,
+                rot: Math.random() * 360,
+                vRot: (Math.random() - 0.5) * 8
+            }));
+
+            let frame = 0;
+            function animateConfetti() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                pieces.forEach(p => {
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.rot += p.vRot;
+                    ctx.save();
+                    ctx.translate(p.x, p.y);
+                    ctx.rotate((p.rot * Math.PI) / 180);
+                    ctx.fillStyle = p.color;
+                    ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+                    ctx.restore();
+                });
+                frame++;
+                if (frame < 160) {
+                    requestAnimationFrame(animateConfetti);
+                } else {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                }
+            }
+            animateConfetti();
+        }
+
+        // --- 6. SUPABASE & LEADERBOARD STORAGE ---
+        // Ganti dengan Project URL & Anon Public Key dari Dashboard Supabase kamu
+        const SUPABASE_URL = 'https://cpkervhwyvndqrcrhagi.supabase.co';
+        const SUPABASE_ANON_KEY = 'sb_publishable_-F40UL8gG58ysSqqH4OI8w_IR5P04Ik';
+        const LB_STORAGE_KEY = 'kenny_memory_leaderboard_clean_v2';
+
+        let supabaseClient = null;
+        try {
+            if (
+                window.supabase &&
+                SUPABASE_URL &&
+                SUPABASE_ANON_KEY &&
+                !SUPABASE_URL.includes('YOUR_PROJECT_ID') &&
+                !SUPABASE_ANON_KEY.includes('YOUR_SUPABASE_ANON_KEY')
+            ) {
+                supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+            }
+        } catch (err) {
+            console.warn('Inisialisasi Supabase dilewati, menggunakan mode lokal:', err);
+        }
+
+        // Bersihkan cache skor lama secara otomatis
+        try {
+            localStorage.removeItem('kenny_memory_leaderboard_10lvl_v1');
+            localStorage.removeItem('kenny_memory_leaderboard_v1');
+        } catch (e) {}
+
+        function loadLocalLeaderboard() {
+            try {
+                const raw = localStorage.getItem(LB_STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed)) return parsed;
+                }
+            } catch (e) {}
+            return [];
+        }
+
+        function saveLocalLeaderboard(level, name, seconds, moves) {
+            const lb = loadLocalLeaderboard();
+            lb.push({ name, level, seconds, moves });
+            lb.sort((a, b) => b.level - a.level || a.seconds - b.seconds || a.moves - b.moves);
+            const top5 = lb.slice(0, 5);
+            try {
+                localStorage.setItem(LB_STORAGE_KEY, JSON.stringify(top5));
+            } catch (e) {}
+            return top5;
+        }
+
+        async function saveScoreToLeaderboard(level, name, seconds, moves) {
+            // Selalu simpan ke lokal sebagai cadangan cepat
+            saveLocalLeaderboard(level, name, seconds, moves);
+
+            // Kirim ke Supabase jika sudah dikonfigurasi
+            if (supabaseClient) {
+                try {
+                    const { error } = await supabaseClient
+                        .from('memory_scores')
+                        .insert([{ player_name: name, level: level, seconds: seconds, moves: moves }]);
+                    if (error) console.error('Supabase insert error:', error.message);
+                } catch (err) {
+                    console.error('Supabase connection failed:', err);
+                }
+            }
+        }
+
+        async function fetchLeaderboardEntries() {
+            const syncBadge = document.getElementById('lb-sync-badge');
+            if (supabaseClient) {
+                try {
+                    const { data, error } = await supabaseClient
+                        .from('memory_scores')
+                        .select('player_name, level, seconds, moves')
+                        .order('level', { ascending: false })
+                        .order('seconds', { ascending: true })
+                        .order('moves', { ascending: true })
+                        .limit(5);
+
+                    if (!error && Array.isArray(data)) {
+                        if (syncBadge) {
+                            syncBadge.textContent = 'Live Cloud';
+                            syncBadge.className = 'px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[9px] font-semibold';
+                        }
+                        return data.map(row => ({
+                            name: row.player_name,
+                            level: row.level,
+                            seconds: row.seconds,
+                            moves: row.moves
+                        }));
+                    }
+                } catch (err) {
+                    console.warn('Gagal mengambil data dari Supabase, menggunakan data lokal:', err);
+                }
+            }
+
+            if (syncBadge) {
+                syncBadge.textContent = 'Lokal';
+                syncBadge.className = 'px-1.5 py-0.5 rounded bg-gold-400/20 text-gold-300 text-[9px] font-semibold';
+            }
+            return loadLocalLeaderboard();
+        }
+
+        async function renderLeaderboard() {
+            const listEl = document.getElementById('leaderboard-list');
+            listEl.innerHTML = `<p class="text-center text-blush-200/60 py-3">Memuat papan skor...</p>`;
+
+            const entries = await fetchLeaderboardEntries();
+
+            if (entries.length === 0) {
+                listEl.innerHTML = `<p class="text-center text-blush-200/60 py-3">Belum ada skor tercatat. Jadilah yang pertama!</p>`;
+                return;
+            }
+
+            const medals = ['🥇', '🥈', '🥉', '4.', '5.'];
+            listEl.innerHTML = entries.map((item, idx) => `
+                <div class="flex items-center justify-between px-3 py-2 rounded-xl ${idx === 0 ? 'bg-gold-400/15 border border-gold-400/40' : 'bg-navy-900/70 border border-blush-200/10'}">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <span class="font-bold text-xs w-5 text-center shrink-0">${medals[idx] || idx + 1}</span>
+                        <span class="font-semibold text-white truncate">${item.name}</span>
+                        <span class="px-1.5 py-0.5 rounded bg-blush-300/20 text-blush-200 text-[10px] font-bold shrink-0">Lv.${item.level}</span>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0 font-mono text-[11px]">
+                        <span class="text-blush-300 font-bold">${formatTime(item.seconds)}</span>
+                        <span class="text-gold-400">${item.moves}x</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        document.getElementById('btn-refresh-lb').addEventListener('click', () => {
+            renderLeaderboard();
+            showToast('Papan skor diperbarui 🔄');
+        });
+
+        document.getElementById('btn-reset-lb').addEventListener('click', () => {
+            try {
+                localStorage.removeItem(LB_STORAGE_KEY);
+            } catch (e) {}
+            renderLeaderboard();
+            showToast('Papan skor lokal dikosongkan 🧹');
+        });
+
+        // --- 7. CORE GAMEPLAY MECHANICS ---
+        function shuffleArray(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        function clearTimers() {
+            if (state.timerInterval) {
+                clearInterval(state.timerInterval);
+                state.timerInterval = null;
+            }
+            if (state.peekInterval) {
+                clearInterval(state.peekInterval);
+                state.peekInterval = null;
+            }
+        }
+
+        function startTimer() {
+            if (state.timerInterval) clearInterval(state.timerInterval);
+            state.timerInterval = setInterval(() => {
+                if (state.isPaused) return;
+                state.seconds++;
+                document.getElementById('display-timer').textContent = formatTime(state.seconds);
+            }, 1000);
+        }
+
+        function buildCardElement(cardObj, index) {
+            const cardBtn = document.createElement('button');
+            cardBtn.type = 'button';
+            cardBtn.dataset.index = index;
+            cardBtn.className = 'card-container perspective-1000 aspect-[3/4] w-full cursor-pointer focus:outline-none flipped';
+
+            const visualHtml = cardObj.photoUrl
+                ? `<div class="w-full h-full flex flex-col">
+                        <div class="flex-1 w-full overflow-hidden relative bg-navy-900">
+                            <img src="${cardObj.photoUrl}" alt="${cardObj.label}" class="w-full h-full object-cover object-top"
+                                 onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');">
+                            <div class="hidden w-full h-full flex items-center justify-center bg-blush-100 p-2">
+                                ${cardObj.fallbackSvg}
+                            </div>
+                        </div>
+                        <div class="py-1 px-1.5 bg-navy-950/90 text-blush-200 text-[9px] sm:text-[10px] font-semibold truncate border-t border-gold-400/40">
+                            ${cardObj.label}
+                        </div>
+                   </div>`
+                : `<div class="w-full h-full flex flex-col items-center justify-center p-2 justify-between">
+                        <div class="flex-1 flex items-center justify-center">
+                            ${cardObj.fallbackSvg}
+                        </div>
+                        <div class="w-full py-1 px-1 rounded-lg bg-navy-950/90 text-gold-300 text-[9px] sm:text-[10px] font-bold tracking-wide truncate border border-gold-400/35">
+                            ${cardObj.label}
+                        </div>
+                   </div>`;
+
+            cardBtn.innerHTML = `
+                <div class="card-inner">
+                    <!-- Back Face (Navy + Gold Wreath + Glowing K&N) -->
+                    <div class="card-face card-back flex flex-col items-center justify-center p-1.5">
+                        <svg viewBox="0 0 80 80" class="w-12 h-12 sm:w-14 sm:h-14 opacity-75 absolute pointer-events-none">
+                            <circle cx="40" cy="40" r="30" fill="none" stroke="#D4AF37" stroke-width="1" stroke-dasharray="3 3"/>
+                            <circle cx="40" cy="10" r="2" fill="#D4AF37"/>
+                            <circle cx="40" cy="70" r="2" fill="#D4AF37"/>
+                            <circle cx="10" cy="40" r="2" fill="#D4AF37"/>
+                            <circle cx="70" cy="40" r="2" fill="#D4AF37"/>
+                        </svg>
+                        <span class="kn-neon-card text-lg sm:text-xl leading-none pr-0.5 relative z-10">K&amp;N</span>
+                        <span class="text-[7px] uppercase tracking-[0.2em] text-gold-300/75 mt-1 font-cinzel relative z-10">30.01.27</span>
+                    </div>
+                    <!-- Front Face (Photo or Signature Icon) -->
+                    <div class="card-face card-front">
+                        ${visualHtml}
+                    </div>
+                </div>
+            `;
+
+            cardBtn.addEventListener('click', () => handleCardClick(index, cardBtn));
+            return cardBtn;
+        }
+
+        function startGame() {
+            clearTimers();
+            const lvlCfg = LEVELS[state.currentLevel - 1] || LEVELS[0];
+            state.totalPairs = lvlCfg.pairs;
+            state.matchedPairs = 0;
+            state.moves = 0;
+            state.seconds = 0;
+            state.flippedCards = [];
+            state.isLocked = true;
+            state.isPaused = false;
+            state.gameStarted = true;
+
+            // Update HUD & Progress Bar
+            document.getElementById('display-level-badge').textContent = `LV ${lvlCfg.level}`;
+            document.getElementById('display-level-subtitle').textContent = `Level ${lvlCfg.level}/10 • ${lvlCfg.title}`;
+            document.getElementById('display-player-name').textContent = state.playerName;
+            document.getElementById('display-timer').textContent = '00:00';
+            document.getElementById('display-moves').textContent = '0';
+            document.getElementById('level-progress-bar').style.width = `${(lvlCfg.level / 10) * 100}%`;
+
+            pauseOverlay.classList.add('hidden');
+            pauseOverlay.classList.remove('flex');
+            document.getElementById('icon-pause').classList.remove('hidden');
+            document.getElementById('icon-play').classList.add('hidden');
+
+            // Switch screens
+            screenWelcome.classList.add('hidden');
+            screenGame.classList.remove('hidden');
+            screenGame.classList.add('flex');
+
+            // Update dynamic responsive grid columns
+            cardGrid.className = `w-full grid ${lvlCfg.gridClass} gap-1.5 sm:gap-2.5`;
+
+            // Prepare deck with varied cards per level
+            const startOffset = (lvlCfg.level - 1) % officialDeckItems.length;
+            const rotatedPool = [
+                ...officialDeckItems.slice(startOffset),
+                ...officialDeckItems.slice(0, startOffset)
+            ];
+            const selectedItems = rotatedPool.slice(0, state.totalPairs);
+            const pairedDeck = shuffleArray([...selectedItems, ...selectedItems]).map((item, idx) => ({
+                ...item,
+                uid: idx,
+                matched: false
+            }));
+            state.cards = pairedDeck;
+
+            // Render grid
+            cardGrid.innerHTML = '';
+            pairedDeck.forEach((cardObj, index) => {
+                cardGrid.appendChild(buildCardElement(cardObj, index));
+            });
+
+            // Initial peek phase scaled by level
+            const peekBanner = document.getElementById('peek-banner');
+            const peekCount = document.getElementById('peek-countdown');
+            let remainingPeek = lvlCfg.peekSec;
+            peekCount.textContent = remainingPeek;
+            peekBanner.classList.remove('opacity-0');
+
+            state.peekInterval = setInterval(() => {
+                if (state.isPaused) return;
+                remainingPeek--;
+                if (remainingPeek > 0) {
+                    peekCount.textContent = remainingPeek;
+                } else {
+                    clearInterval(state.peekInterval);
+                    state.peekInterval = null;
+                    peekBanner.classList.add('opacity-0');
+                    document.querySelectorAll('.card-container').forEach(el => el.classList.remove('flipped'));
+                    state.isLocked = false;
+                    startTimer();
+                }
+            }, 1000);
+        }
+
+        function handleCardClick(index, cardEl) {
+            if (state.isLocked || state.isPaused) return;
+            const cardData = state.cards[index];
+            if (!cardData || cardData.matched) return;
+            if (state.flippedCards.some(item => item.index === index)) return;
+
+            playFlipSound();
+            cardEl.classList.add('flipped');
+            state.flippedCards.push({ index, el: cardEl, data: cardData });
+
+            if (state.flippedCards.length === 2) {
+                state.moves++;
+                document.getElementById('display-moves').textContent = state.moves;
+                state.isLocked = true;
+
+                const [first, second] = state.flippedCards;
+                if (first.data.id === second.data.id) {
+                    // Match found!
+                    first.data.matched = true;
+                    second.data.matched = true;
+                    first.el.classList.add('matched');
+                    second.el.classList.add('matched');
+                    state.matchedPairs++;
+                    state.flippedCards = [];
+                    state.isLocked = false;
+
+                    playMatchSound();
+                    showToast(`Cocok! ${first.data.label} 💕`);
+
+                    if (state.matchedPairs === state.totalPairs) {
+                        setTimeout(handleVictory, 450);
+                    }
+                } else {
+                    // Not a match -> flip back after short delay
+                    setTimeout(() => {
+                        first.el.classList.remove('flipped');
+                        second.el.classList.remove('flipped');
+                        state.flippedCards = [];
+                        state.isLocked = false;
+                    }, 720);
+                }
+            }
+        }
+
+        async function handleVictory() {
+            clearTimers();
+            playVictorySound();
+            launchConfetti();
+
+            const lvlCfg = LEVELS[state.currentLevel - 1] || LEVELS[0];
+
+            // Unlock next level
+            if (state.currentLevel < 10 && state.currentLevel + 1 > state.maxUnlockedLevel) {
+                state.maxUnlockedLevel = state.currentLevel + 1;
+                try {
+                    localStorage.setItem(UNLOCK_STORAGE_KEY, String(state.maxUnlockedLevel));
+                } catch (e) {}
+            }
+
+            // Save to Supabase & local leaderboard
+            await saveScoreToLeaderboard(state.currentLevel, state.playerName, state.seconds, state.moves);
+
+            // Determine fun wedding badge title based on level & speed
+            let badgeTitle = `Penakluk Level ${state.currentLevel} 💖`;
+            if (state.currentLevel === 10) {
+                badgeTitle = 'Legenda Abadi Cinta Kenny 👑';
+            } else if (state.currentLevel >= 7) {
+                badgeTitle = 'Saksi Perjuangan LDR 🚢';
+            } else if (state.seconds <= lvlCfg.pairs * 3) {
+                badgeTitle = 'Kilat Asmara Kenny ⚡';
+            }
+
+            document.getElementById('victory-player-label').textContent = state.playerName;
+            document.getElementById('victory-title').textContent = badgeTitle;
+            state.lastBadgeTitle = badgeTitle;
+            document.getElementById('victory-subtitle').textContent = state.currentLevel < 10
+                ? `Level ${state.currentLevel} (${lvlCfg.title}) tuntas! Siap lanjut ke Level ${state.currentLevel + 1}?`
+                : `Luar biasa! Kamu menamatkan seluruh 10 Level kenangan Kevin & Nelli!`;
+
+            document.getElementById('final-time').textContent = formatTime(state.seconds);
+            document.getElementById('final-moves').textContent = `${state.moves}x`;
+            document.getElementById('final-mode').textContent = `Level ${state.currentLevel} / 10`;
+
+            const playAgainBtn = document.getElementById('btn-play-again');
+            playAgainBtn.textContent = state.currentLevel < 10
+                ? `Lanjut Level ${state.currentLevel + 1} →`
+                : 'Ulangi dari Level 1 ↺';
+
+            // Generate high-res Score Card PNG for preview & WhatsApp sharing
+            generateScoreCardImage();
+
+            victoryStatsBlock.classList.remove('hidden');
+            renderLeaderboard();
+            modalVictory.classList.remove('hidden');
+            modalVictory.classList.add('flex');
+        }
+
+        // --- 8. NAVIGATION & CONTROL EVENT LISTENERS ---
+        renderLevelSelector();
+
+        document.getElementById('btn-start').addEventListener('click', () => {
+            const nameInput = document.getElementById('input-player-name');
+            const nameError = document.getElementById('name-error');
+            const cleanedName = nameInput.value.trim();
+
+            if (!cleanedName) {
+                nameError.classList.remove('hidden');
+                nameInput.focus();
+                return;
+            }
+            nameError.classList.add('hidden');
+            state.playerName = cleanedName;
+            ensureAudioContext();
+            startGame();
+        });
+
+        document.getElementById('input-player-name').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                document.getElementById('btn-start').click();
+            }
+        });
+
+        document.getElementById('btn-view-leaderboard').addEventListener('click', () => {
+            victoryStatsBlock.classList.add('hidden');
+            document.getElementById('btn-play-again').textContent = `Main Level ${state.currentLevel}`;
+            renderLeaderboard();
+            modalVictory.classList.remove('hidden');
+            modalVictory.classList.add('flex');
+        });
+
+        document.getElementById('btn-close-modal').addEventListener('click', () => {
+            modalVictory.classList.add('hidden');
+            modalVictory.classList.remove('flex');
+        });
+
+        document.getElementById('btn-pause').addEventListener('click', () => {
+            state.isPaused = !state.isPaused;
+            document.getElementById('icon-pause').classList.toggle('hidden', state.isPaused);
+            document.getElementById('icon-play').classList.toggle('hidden', !state.isPaused);
+            if (state.isPaused) {
+                pauseOverlay.classList.remove('hidden');
+                pauseOverlay.classList.add('flex');
+            } else {
+                pauseOverlay.classList.add('hidden');
+                pauseOverlay.classList.remove('flex');
+            }
+        });
+
+        document.getElementById('btn-resume').addEventListener('click', () => {
+            state.isPaused = false;
+            document.getElementById('icon-pause').classList.remove('hidden');
+            document.getElementById('icon-play').classList.add('hidden');
+            pauseOverlay.classList.add('hidden');
+            pauseOverlay.classList.remove('flex');
+        });
+
+        document.getElementById('btn-restart-ingame').addEventListener('click', () => {
+            startGame();
+        });
+
+        document.getElementById('btn-back-home').addEventListener('click', () => {
+            clearTimers();
+            state.gameStarted = false;
+            renderLevelSelector();
+            screenGame.classList.add('hidden');
+            screenGame.classList.remove('flex');
+            screenWelcome.classList.remove('hidden');
+        });
+    </script>
+</body>
+</html>
