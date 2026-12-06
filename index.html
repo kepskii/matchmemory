@@ -1948,7 +1948,7 @@
             ctx.restore();
         }
 
-        document.getElementById('btn-download-scorecard').addEventListener('click', async () => {
+        async function generateScorecardBlob() {
             const canvas = document.getElementById('scorecard-canvas');
             const ctx = canvas.getContext('2d');
             const W = canvas.width;
@@ -2046,12 +2046,7 @@
             ctx.fillStyle = '#F3E5AB';
             ctx.fillText('kepskii.github.io/matchmemory  •  #fiNelliwithKevin', W / 2, 1062);
 
-            try {
-                const link = document.createElement('a');
-                link.download = `kenny-memory-3d-lv${state.currentLevel}-${state.playerName}.png`;
-                link.href = canvas.toDataURL('image/png');
-                link.click();
-            } catch (_) {
+            const renderSafeFallbackBlob = () => new Promise((resolve) => {
                 const fallbackCanvas = document.createElement('canvas');
                 fallbackCanvas.width = W;
                 fallbackCanvas.height = H;
@@ -2077,18 +2072,71 @@
                 drawMiniShowcaseCard(fCtx, W / 2 - 185, 735, 160, 220, -10, null, 'K&N', true);
                 drawMiniShowcaseCard(fCtx, W / 2, 725, 180, 245, 0, null, 'Nelli & Kevin 💕', false);
                 drawMiniShowcaseCard(fCtx, W / 2 + 185, 735, 160, 220, 10, null, '30.01.27', true);
-                const link = document.createElement('a');
-                link.download = `kenny-memory-3d-lv${state.currentLevel}-${state.playerName}.png`;
-                link.href = fallbackCanvas.toDataURL('image/png');
-                link.click();
+                fallbackCanvas.toBlob((b) => resolve(b), 'image/png');
+            });
+
+            try {
+                return await new Promise((resolve, reject) => {
+                    canvas.toBlob((blob) => {
+                        if (blob) resolve(blob);
+                        else reject(new Error('Blob empty'));
+                    }, 'image/png');
+                });
+            } catch (_) {
+                return await renderSafeFallbackBlob();
             }
+        }
+
+        document.getElementById('btn-download-scorecard').addEventListener('click', async () => {
+            const blob = await generateScorecardBlob();
+            if (!blob) return;
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.download = `kenny-memory-3d-lv${state.currentLevel}-${state.playerName}.png`;
+            link.href = url;
+            link.click();
+            setTimeout(() => URL.revokeObjectURL(url), 2000);
         });
 
-        document.getElementById('btn-share-wa').addEventListener('click', () => {
+        document.getElementById('btn-share-wa').addEventListener('click', async () => {
+            const btnWa = document.getElementById('btn-share-wa');
+            const originalLabel = btnWa.innerHTML;
+            btnWa.innerHTML = '⏳ Menyiapkan...';
+            btnWa.disabled = true;
+
             const modeText = state.gameMode === 'sulit' ? 'Mode Sulit 🔥' : 'Mode Santai 🌸';
             const text =
                 `Halo! Aku (${state.playerName}) baru saja menuntaskan Level ${state.currentLevel}/10 (${modeText}) di *Kenny Memory Match 3D* (Wedding Kevin & Nelli • 30.01.2027) dalam waktu ${formatSeconds(state.secondsElapsed)} (${state.moves} langkah)! 🎉\n\nYuk cobain juga & lanjut foto di Kenny Digital Photobooth:\n🎮 https://kepskii.github.io/matchmemory/\n📸 https://kepskii.github.io/Kennyphotobooth`;
-            window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+
+            try {
+                const blob = await generateScorecardBlob();
+                const fileName = `kenny-memory-3d-lv${state.currentLevel}-${state.playerName}.png`;
+                const file = new File([blob], fileName, { type: 'image/png' });
+
+                if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                    await navigator.share({
+                        files: [file],
+                        title: 'Kenny Memory Match 3D — Kevin & Nelli',
+                        text: text
+                    });
+                } else {
+                    // Fallback desktop/browser tanpa native file share: otomatis unduh gambar + buka WA
+                    const url = URL.createObjectURL(blob);
+                    const link = document.createElement('a');
+                    link.download = fileName;
+                    link.href = url;
+                    link.click();
+                    setTimeout(() => URL.revokeObjectURL(url), 2000);
+                    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+                }
+            } catch (err) {
+                if (err?.name !== 'AbortError') {
+                    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+                }
+            } finally {
+                btnWa.innerHTML = originalLabel;
+                btnWa.disabled = false;
+            }
         });
     </script>
 </body>
