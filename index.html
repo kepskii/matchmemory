@@ -1293,9 +1293,15 @@
             startLevel(state.currentLevel);
         });
 
-        // --- 10. SUPABASE GLOBAL LEADERBOARD (TABEL: memory_scores) ---
+        // --- 10. SUPABASE GLOBAL LEADERBOARD (TABEL: memory_scores, 1 PEMAIN = 1 REKOR TERBAIK) ---
         function calculateHardScore(lv = state.currentLevel, sec = state.secondsElapsed, mv = state.moves) {
             return Math.max(100, lv * 1000 - sec * 5 - mv * 8);
+        }
+
+        function isBetterRecord(newRec, oldRec) {
+            if (newRec.level !== oldRec.level) return newRec.level > oldRec.level;
+            if (newRec.seconds !== oldRec.seconds) return newRec.seconds < oldRec.seconds;
+            return newRec.moves < oldRec.moves;
         }
 
         async function saveScoreToSupabase() {
@@ -1308,17 +1314,61 @@
             }
 
             try {
+                const cleanName = state.playerName.trim();
                 const scoreVal = calculateHardScore();
-                const { error } = await supabaseClient.from(TABLE_NAME).insert([
-                    {
-                        player_name: state.playerName,
-                        level: state.currentLevel,
-                        seconds: state.secondsElapsed,
-                        moves: state.moves
+                const currentRec = {
+                    player_name: cleanName,
+                    level: state.currentLevel,
+                    seconds: state.secondsElapsed,
+                    moves: state.moves
+                };
+
+                // Cek apakah nama pemain ini sudah ada di tabel memory_scores (case-insensitive)
+                const { data: existingRows, error: fetchErr } = await supabaseClient
+                    .from(TABLE_NAME)
+                    .select('*')
+                    .ilike('player_name', cleanName);
+
+                if (fetchErr) throw fetchErr;
+
+                if (existingRows && existingRows.length > 0) {
+                    // Cari rekor terbaik lama milik pemain ini
+                    let bestOld = existingRows[0];
+                    for (const row of existingRows) {
+                        if (isBetterRecord(row, bestOld)) bestOld = row;
                     }
-                ]);
-                if (error) throw error;
-                syncStatus.textContent = `🏆 Skor Mode Sulit (${scoreVal} pts) berhasil masuk Top 10 Global!`;
+
+                    if (isBetterRecord(currentRec, bestOld)) {
+                        const { error: updateErr } = await supabaseClient
+                            .from(TABLE_NAME)
+                            .update({
+                                player_name: cleanName,
+                                level: currentRec.level,
+                                seconds: currentRec.seconds,
+                                moves: currentRec.moves
+                            })
+                            .eq('id', bestOld.id);
+
+                        if (updateErr) throw updateErr;
+
+                        // Bersihkan duplikat lama jika ada lebih dari 1 baris
+                        const extraIds = existingRows.filter(r => r.id !== bestOld.id).map(r => r.id);
+                        if (extraIds.length > 0) {
+                            await supabaseClient.from(TABLE_NAME).delete().in('id', extraIds);
+                        }
+
+                        syncStatus.textContent = `🏆 Rekor baru ${cleanName} (${scoreVal} pts) diperbarui di Top 10 Global!`;
+                    } else {
+                        const bestScore = calculateHardScore(bestOld.level, bestOld.seconds, bestOld.moves);
+                        syncStatus.textContent = `🔥 Selesai! Rekor terbaikmu tetap Level ${bestOld.level} (${bestScore} pts).`;
+                    }
+                } else {
+                    const { error: insertErr } = await supabaseClient
+                        .from(TABLE_NAME)
+                        .insert([currentRec]);
+                    if (insertErr) throw insertErr;
+                    syncStatus.textContent = `🏆 Skor Mode Sulit (${scoreVal} pts) berhasil masuk Top 10 Global!`;
+                }
             } catch (err) {
                 syncStatus.textContent = `🔥 Rekor tercatat di perangkat! (${err?.message || 'Cek koneksi'})`;
             }
@@ -1344,7 +1394,7 @@
                     .order('level', { ascending: false })
                     .order('seconds', { ascending: true })
                     .order('moves', { ascending: true })
-                    .limit(10);
+                    .limit(100);
 
                 if (error) throw error;
                 if (!data || data.length === 0) {
@@ -1352,8 +1402,26 @@
                     return;
                 }
 
+                // Deduplikasi per nama pemain (ambil 1 rekor terbaik saja per pemain)
+                const bestByPlayer = new Map();
+                for (const row of data) {
+                    const key = (row.player_name || 'Pemain').trim().toLowerCase();
+                    const prev = bestByPlayer.get(key);
+                    if (!prev || isBetterRecord(row, prev)) {
+                        bestByPlayer.set(key, row);
+                    }
+                }
+
+                const uniqueTop10 = Array.from(bestByPlayer.values())
+                    .sort((a, b) => {
+                        if (b.level !== a.level) return b.level - a.level;
+                        if (a.seconds !== b.seconds) return a.seconds - b.seconds;
+                        return a.moves - b.moves;
+                    })
+                    .slice(0, 10);
+
                 const medals = ['🥇', '🥈', '🥉', '4️⃣', '5️⃣', '6️⃣', '7️⃣', '8️⃣', '9️⃣', '🔟'];
-                listEl.innerHTML = data.map((row, idx) => {
+                listEl.innerHTML = uniqueTop10.map((row, idx) => {
                     const lv = row.level ?? 1;
                     const sec = row.seconds ?? 0;
                     const mv = row.moves ?? 0;
