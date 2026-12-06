@@ -564,10 +564,9 @@
 
     <script>
         // --- 1. SUPABASE CONFIGURATION ---
-        // Isi dengan kredensial Supabase milikmu saat upload ke GitHub
         const SUPABASE_URL = 'https://cpkervhwyvndqrcrhagi.supabase.co';
         const SUPABASE_ANON_KEY = 'sb_publishable_-F40UL8gG58ysSqqH4OI8w_IR5P04Ik';
-        const TABLE_NAME = 'kenny_leaderboard';
+        const TABLE_NAME = 'memory_scores';
 
         let supabaseClient = null;
         if (
@@ -1294,9 +1293,9 @@
             startLevel(state.currentLevel);
         });
 
-        // --- 10. SUPABASE GLOBAL LEADERBOARD (MODE SULIT ONLY) ---
-        function calculateHardScore() {
-            return Math.max(100, state.currentLevel * 1000 - state.secondsElapsed * 5 - state.moves * 8);
+        // --- 10. SUPABASE GLOBAL LEADERBOARD (TABEL: memory_scores) ---
+        function calculateHardScore(lv = state.currentLevel, sec = state.secondsElapsed, mv = state.moves) {
+            return Math.max(100, lv * 1000 - sec * 5 - mv * 8);
         }
 
         async function saveScoreToSupabase() {
@@ -1313,16 +1312,15 @@
                 const { error } = await supabaseClient.from(TABLE_NAME).insert([
                     {
                         player_name: state.playerName,
-                        level_reached: state.currentLevel,
-                        time_seconds: state.secondsElapsed,
-                        moves: state.moves,
-                        score: scoreVal
+                        level: state.currentLevel,
+                        seconds: state.secondsElapsed,
+                        moves: state.moves
                     }
                 ]);
                 if (error) throw error;
-                syncStatus.textContent = `🏆 Skor Mode Sulit (${scoreVal} pts) berhasil masuk Papan Skor Global!`;
+                syncStatus.textContent = `🏆 Skor Mode Sulit (${scoreVal} pts) berhasil masuk Top 10 Global!`;
             } catch (err) {
-                syncStatus.textContent = '🔥 Rekor Mode Sulit tercatat di perangkat!';
+                syncStatus.textContent = `🔥 Rekor tercatat di perangkat! (${err?.message || 'Cek koneksi'})`;
             }
         }
 
@@ -1343,7 +1341,9 @@
                 const { data, error } = await supabaseClient
                     .from(TABLE_NAME)
                     .select('*')
-                    .order('score', { ascending: false })
+                    .order('level', { ascending: false })
+                    .order('seconds', { ascending: true })
+                    .order('moves', { ascending: true })
                     .limit(10);
 
                 if (error) throw error;
@@ -1353,20 +1353,31 @@
                 }
 
                 const medals = ['🥇', '🥈', '🥉', '4️⃣', '5️⃣', '6️⃣', '7️⃣', '8️⃣', '9️⃣', '🔟'];
-                listEl.innerHTML = data.map((row, idx) => `
-                    <div class="flex items-center justify-between px-3.5 py-2.5 rounded-2xl bg-navy-950/85 border border-gold-400/25">
-                        <div class="flex items-center gap-2.5 min-w-0">
-                            <span class="text-base">${medals[idx] || '🏅'}</span>
-                            <div class="min-w-0">
-                                <p class="text-xs sm:text-sm font-bold text-white truncate">${row.player_name}</p>
-                                <p class="text-[10px] text-blush-200/75">Level ${row.level_reached} • ${formatSeconds(row.time_seconds)} • ${row.moves} langkah</p>
+                listEl.innerHTML = data.map((row, idx) => {
+                    const lv = row.level ?? 1;
+                    const sec = row.seconds ?? 0;
+                    const mv = row.moves ?? 0;
+                    const displayScore = calculateHardScore(lv, sec, mv);
+                    return `
+                        <div class="flex items-center justify-between px-3.5 py-2.5 rounded-2xl bg-navy-950/85 border border-gold-400/25">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <span class="text-base">${medals[idx] || '🏅'}</span>
+                                <div class="min-w-0">
+                                    <p class="text-xs sm:text-sm font-bold text-white truncate">${row.player_name || 'Pemain'}</p>
+                                    <p class="text-[10px] text-blush-200/75">Level ${lv} • ${formatSeconds(sec)} • ${mv} langkah</p>
+                                </div>
                             </div>
+                            <span class="text-xs font-extrabold text-gold-300 shrink-0">${displayScore} pts</span>
                         </div>
-                        <span class="text-xs font-extrabold text-gold-300 shrink-0">${row.score} pts</span>
+                    `;
+                }).join('');
+            } catch (err) {
+                listEl.innerHTML = `
+                    <div class="p-4 rounded-2xl bg-navy-950/80 border border-blush-400/35 text-center text-xs text-blush-200">
+                        <p class="font-bold text-blush-300 mb-1">Gagal memuat data papan skor.</p>
+                        <p class="text-[11px] text-blush-200/70">${err?.message || 'Cek koneksi Supabase.'}</p>
                     </div>
-                `).join('');
-            } catch (_) {
-                listEl.innerHTML = '<p class="text-xs text-center text-blush-300 py-6">Gagal memuat data papan skor.</p>';
+                `;
             }
         }
 
@@ -1418,7 +1429,6 @@
             ctx.shadowBlur = 0;
 
             if (isBackCard) {
-                // Desain kartu belakang K&N
                 ctx.strokeStyle = 'rgba(212, 175, 55, 0.45)';
                 ctx.lineWidth = 1.5;
                 ctx.setLineDash([4, 4]);
@@ -1436,7 +1446,6 @@
                 ctx.fillStyle = '#F3E5AB';
                 ctx.fillText('30.01.27', 0, 22);
             } else {
-                // Kartu foto depan
                 ctx.save();
                 drawScorecardRoundRect(ctx, -w / 2 + 4, -h / 2 + 4, w - 8, h - 8, 14);
                 ctx.clip();
@@ -1492,13 +1501,11 @@
             const W = canvas.width;
             const H = canvas.height;
 
-            // Muat 2 foto kartu kenangan
             const [img1, img2] = await Promise.all([
                 loadCardImageForCanvas('https://kepskii.github.io/matchmemory/foto1.png'),
                 loadCardImageForCanvas('https://kepskii.github.io/matchmemory/foto4.png')
             ]);
 
-            // 1. Background Navy & Ambient Glow
             const grad = ctx.createLinearGradient(0, 0, W, H);
             grad.addColorStop(0, '#070C1B');
             grad.addColorStop(0.5, '#0B132B');
@@ -1518,7 +1525,6 @@
             ctx.fillStyle = goldGlow;
             ctx.fillRect(0, 0, W, H);
 
-            // 2. Bingkai Ganda Emas & Pink
             drawScorecardRoundRect(ctx, 32, 32, W - 64, H - 64, 30);
             ctx.strokeStyle = '#D4AF37';
             ctx.lineWidth = 4.5;
@@ -1529,7 +1535,6 @@
             ctx.lineWidth = 1.5;
             ctx.stroke();
 
-            // 3. Header Monogram & Title
             ctx.textAlign = 'center';
             ctx.save();
             ctx.font = 'italic bold 92px "Playfair Display", Georgia, serif';
@@ -1547,7 +1552,6 @@
             ctx.fillStyle = '#F3E5AB';
             ctx.fillText('THE WEDDING OF KEVIN & NELLI • 30.01.2027', W / 2, 276);
 
-            // 4. Player Name & Mode Pill
             ctx.font = '700 44px "Plus Jakarta Sans", sans-serif';
             ctx.fillStyle = '#F8BBD0';
             ctx.fillText(state.playerName, W / 2, 365);
@@ -1567,7 +1571,6 @@
             ctx.fillStyle = '#F3E5AB';
             ctx.fillText(modeLabel, W / 2, 422);
 
-            // 5. Kotak Statistik Waktu & Langkah
             drawScorecardRoundRect(ctx, 130, 468, W - 260, 88, 22);
             ctx.fillStyle = 'rgba(7, 12, 27, 0.78)';
             ctx.fill();
@@ -1579,12 +1582,10 @@
             ctx.fillStyle = '#FFFFFF';
             ctx.fillText(`⏱️ Waktu: ${formatSeconds(state.secondsElapsed)}    |    🎯 Langkah: ${state.moves}`, W / 2, 523);
 
-            // 6. Kolase 3 Kartu Kenangan di Tengah-Bawah
             drawMiniShowcaseCard(ctx, W / 2 - 195, 735, 165, 225, -11, img2, '#fiNelliwithKevin', false);
             drawMiniShowcaseCard(ctx, W / 2 + 195, 735, 165, 225, 11, null, 'K&N', true);
             drawMiniShowcaseCard(ctx, W / 2, 725, 185, 250, 0, img1, 'Nelli & Kevin 💕', false);
 
-            // 7. Footer CTA
             ctx.font = '500 22px "Plus Jakarta Sans", sans-serif';
             ctx.fillStyle = 'rgba(252, 231, 243, 0.85)';
             ctx.fillText('Mainkan & Lanjut Foto di Kenny Digital Photobooth:', W / 2, 1020);
@@ -1598,7 +1599,6 @@
                 link.href = canvas.toDataURL('image/png');
                 link.click();
             } catch (_) {
-                // Fallback jika canvas tainted oleh CORS eksternal
                 const fallbackCanvas = document.createElement('canvas');
                 fallbackCanvas.width = W;
                 fallbackCanvas.height = H;
