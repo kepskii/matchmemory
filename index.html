@@ -3,8 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Kenny Memory Match — Kevin & Nelli (30.01.2027)</title>
+    <title>Kenny Memory Match 3D — Kevin & Nelli (30.01.2027)</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -49,9 +50,9 @@
             min-height: 100dvh;
             -webkit-tap-highlight-color: transparent;
             user-select: none;
+            overflow-x: hidden;
         }
 
-        /* Monogram K&N Neon Pink */
         .kn-monogram {
             font-family: 'Playfair Display', Georgia, serif;
             font-style: italic;
@@ -63,81 +64,24 @@
                 0 0 40px rgba(212, 175, 55, 0.35);
         }
 
-        /* 3D Card Flip Smooth Spring & Safari iOS Anti-Bleed */
-        .card-scene {
-            perspective: 1100px;
-            -webkit-perspective: 1100px;
-            width: 100%;
-            height: 100%;
-            aspect-ratio: 3 / 4;
-            min-height: 0;
-        }
-
-        .card-inner {
+        #webgl-container {
             position: relative;
             width: 100%;
-            height: 100%;
-            transform-style: preserve-3d;
-            -webkit-transform-style: preserve-3d;
-            transition: transform 0.56s cubic-bezier(0.34, 1.48, 0.64, 1);
-            will-change: transform;
-        }
-
-        .card-inner.flipped,
-        .card-inner.matched {
-            transform: rotateY(180deg);
-            -webkit-transform: rotateY(180deg);
-        }
-
-        .card-face {
-            position: absolute;
-            inset: 0;
-            width: 100%;
-            height: 100%;
-            border-radius: 0.9rem;
-            backface-visibility: hidden;
-            -webkit-backface-visibility: hidden;
+            height: 73dvh;
+            min-height: 390px;
+            max-height: 720px;
+            border-radius: 1.5rem;
             overflow: hidden;
-            transition: opacity 0.08s linear 0.16s, visibility 0.08s linear 0.16s;
+            border: 1px solid rgba(212, 175, 55, 0.32);
+            background: radial-gradient(circle at center, #131D3B 0%, #070C1B 100%);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65), inset 0 0 30px rgba(212, 175, 55, 0.08);
+            touch-action: none;
         }
 
-        /* Sisi Belakang Kartu (Tertutup - Navy Gelap Bingkai Ganda Emas & Lingkaran Titik K&N) */
-        .card-back {
-            background: radial-gradient(circle at center, #141D3F 0%, #0D142E 65%, #080D1F 100%);
-            border: 1.5px solid rgba(212, 175, 55, 0.52);
-            box-shadow: 0 6px 16px rgba(7, 12, 27, 0.6), inset 0 0 0 4px rgba(13, 20, 46, 0.9), inset 0 0 0 5px rgba(212, 175, 55, 0.25);
-            transform: rotateY(0deg) translateZ(1px);
-            -webkit-transform: rotateY(0deg) translateZ(1px);
-            opacity: 1;
-            visibility: visible;
-        }
-
-        .card-inner.flipped .card-back,
-        .card-inner.matched .card-back {
-            opacity: 0;
-            visibility: hidden;
-        }
-
-        /* Sisi Depan Kartu (Terbuka - Foto & Label) */
-        .card-front {
-            background: #070C1B;
-            border: 2px solid rgba(212, 175, 55, 0.65);
-            box-shadow: 0 8px 20px rgba(7, 12, 27, 0.6);
-            transform: rotateY(180deg) translateZ(1px);
-            -webkit-transform: rotateY(180deg) translateZ(1px);
-            opacity: 0;
-            visibility: hidden;
-        }
-
-        .card-inner.flipped .card-front,
-        .card-inner.matched .card-front {
-            opacity: 1;
-            visibility: visible;
-        }
-
-        .card-inner.matched .card-front {
-            border-color: #D4AF37;
-            box-shadow: 0 0 16px rgba(212, 175, 55, 0.6), 0 0 28px rgba(244, 143, 177, 0.35);
+        #webgl-container canvas {
+            display: block;
+            width: 100% !important;
+            height: 100% !important;
         }
 
         @keyframes pulseGold {
@@ -161,20 +105,51 @@
 </head>
 <body class="text-blush-100 font-sans flex flex-col justify-between pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
 
-    <!-- Top Wedding Header -->
-    <header class="w-full max-w-2xl mx-auto px-4 pt-3 pb-2 flex items-center justify-between border-b border-gold-400/20">
-        <div class="flex items-center gap-2.5">
+    <!-- Top Wedding Header (Berubah menjadi Compact Game HUD saat bermain) -->
+    <header class="w-full max-w-3xl mx-auto px-3.5 sm:px-4 pt-2.5 pb-2 flex items-center justify-between gap-2 border-b border-gold-400/20">
+        <!-- Brand Header (Tampil di Landing Page) -->
+        <div id="header-brand-info" class="flex items-center gap-2.5">
             <span class="kn-monogram text-2xl sm:text-3xl leading-none">K&amp;N</span>
             <div>
                 <p class="font-serif text-sm sm:text-base font-bold text-white leading-tight">Kevin &amp; Nelli</p>
                 <p class="text-[10px] sm:text-xs text-gold-300 tracking-widest uppercase">30.01.2027 • Bengkalis</p>
             </div>
         </div>
-        <div class="flex items-center gap-2">
-            <button id="btn-sound-toggle" type="button" title="Suara Efek" class="w-9 h-9 rounded-full bg-navy-800/90 border border-gold-400/35 flex items-center justify-center text-gold-300 hover:bg-navy-700 transition cursor-pointer">
+
+        <!-- Compact Game HUD (Tampil menyatu di Header saat bermain) -->
+        <div id="header-game-hud" class="hidden flex-1 flex items-center justify-between gap-2 min-w-0">
+            <div class="flex items-center gap-2 min-w-0">
+                <div class="px-2 py-1 rounded-xl bg-navy-950/90 border border-gold-400/50 flex flex-col items-center justify-center shrink-0">
+                    <span class="text-[8px] text-gold-300 font-bold uppercase leading-none">LV</span>
+                    <span id="display-level-num" class="text-xs sm:text-sm font-extrabold text-white leading-tight">1</span>
+                </div>
+                <div class="min-w-0">
+                    <div class="flex items-center gap-1.5">
+                        <span id="display-mode-badge" class="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-blush-300/20 text-blush-200 border border-blush-300/40 shrink-0">🌸 Santai</span>
+                        <p id="display-player-name" class="text-xs font-bold text-white truncate">Guest</p>
+                    </div>
+                    <p id="display-level-subtitle" class="text-[10px] text-gold-300/90 truncate mt-0.5">First Hello</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2.5 px-2.5 py-1 rounded-xl bg-navy-950/75 border border-gold-400/25 shrink-0">
+                <div class="text-right">
+                    <p class="text-[8px] uppercase tracking-wider text-blush-200/70 leading-none">Waktu</p>
+                    <p id="display-timer" class="text-xs font-extrabold text-gold-300 tabular-nums mt-0.5">00:00</p>
+                </div>
+                <div class="w-px h-5 bg-gold-400/20"></div>
+                <div class="text-right">
+                    <p class="text-[8px] uppercase tracking-wider text-blush-200/70 leading-none">Langkah</p>
+                    <p id="display-moves" class="text-xs font-extrabold text-white tabular-nums mt-0.5">0</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 shrink-0">
+            <button id="btn-sound-toggle" type="button" title="Suara Efek" class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-navy-800/90 border border-gold-400/35 flex items-center justify-center text-gold-300 hover:bg-navy-700 transition cursor-pointer">
                 🔊
             </button>
-            <button id="btn-open-leaderboard" type="button" class="px-3 py-1.5 rounded-full bg-navy-800/90 border border-gold-400/40 text-gold-200 text-xs font-semibold flex items-center gap-1.5 hover:bg-navy-700 transition cursor-pointer">
+            <button id="btn-open-leaderboard" type="button" class="px-2.5 sm:px-3 py-1.5 rounded-full bg-navy-800/90 border border-gold-400/40 text-gold-200 text-xs font-semibold flex items-center gap-1 hover:bg-navy-700 transition cursor-pointer">
                 <span>🏆</span>
                 <span class="hidden sm:inline">Top 10</span>
             </button>
@@ -182,7 +157,7 @@
     </header>
 
     <!-- Main Container -->
-    <main class="flex-1 w-full max-w-2xl mx-auto px-3 sm:px-4 py-3 flex flex-col justify-center">
+    <main class="flex-1 w-full max-w-3xl mx-auto px-3 sm:px-4 py-2 flex flex-col justify-center">
 
         <!-- ==================== SCREEN 1: WELCOME / LOBBY ==================== -->
         <section id="screen-welcome" class="w-full max-w-md mx-auto bg-navy-800/85 backdrop-blur-md border border-gold-400/30 rounded-3xl p-5 sm:p-7 shadow-2xl">
@@ -193,7 +168,7 @@
                 <div class="kn-monogram text-5xl sm:text-6xl my-1">K&amp;N</div>
                 <h1 class="font-serif text-2xl sm:text-3xl font-bold text-white mt-1">Kenny Memory Match</h1>
                 <p class="text-xs sm:text-sm text-blush-200/80 mt-1">
-                    Cocokkan kartu kenangan Kevin &amp; Nelli dari Level 1 hingga Level 10!
+                    Cocokkan kartu kristal 3D kenangan Kevin &amp; Nelli dari Level 1 hingga Level 10!
                 </p>
 
                 <!-- Tombol Panduan Cara Main, Mode & Kartu Tambahan -->
@@ -231,50 +206,20 @@
             <div class="mb-5">
                 <div class="flex items-center justify-between mb-1.5">
                     <label class="text-xs font-semibold text-gold-200">2. Pilih Level (1 – 10)</label>
-                    <span id="level-preview-info" class="text-[11px] text-blush-200/80">Level 1 • 4 Kartu (2 Pasang)</span>
+                    <span id="level-preview-info" class="text-[11px] text-blush-200/80">Level 1 • 4 Kartu 3D (2 Pasang)</span>
                 </div>
                 <div id="level-selector-grid" class="grid grid-cols-5 gap-1.5"></div>
             </div>
 
-            <!-- Tombol Lanjut Isi Nama -->
             <button id="btn-start-game" type="button" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-blush-300 via-blush-200 to-blush-300 hover:brightness-105 text-navy-950 font-bold text-sm sm:text-base shadow-lg transition active:scale-95 pulse-gold cursor-pointer">
                 🎮 Lanjut &amp; Mulai Bermain
             </button>
         </section>
 
-        <!-- ==================== SCREEN 2: GAMEPLAY ==================== -->
-        <section id="screen-game" class="hidden w-full flex flex-col gap-2.5 relative">
-            <!-- HUD Top Bar -->
-            <div class="bg-navy-800/90 backdrop-blur-md border border-gold-400/30 rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2 shadow-lg">
-                <div class="flex items-center gap-2.5 min-w-0">
-                    <div class="w-10 h-10 rounded-xl bg-navy-950 border border-gold-400/50 flex flex-col items-center justify-center shrink-0">
-                        <span class="text-[9px] text-gold-300 font-bold uppercase leading-none">LV</span>
-                        <span id="display-level-num" class="text-sm font-extrabold text-white leading-tight">1</span>
-                    </div>
-                    <div class="min-w-0">
-                        <div class="flex items-center gap-1.5">
-                            <span id="display-mode-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blush-300/20 text-blush-200 border border-blush-300/40">🌸 Santai</span>
-                            <span id="display-level-subtitle" class="text-[10px] text-gold-300 truncate">First Meet</span>
-                        </div>
-                        <p id="display-player-name" class="text-xs sm:text-sm font-bold text-white truncate mt-0.5">Tamu Undangan</p>
-                    </div>
-                </div>
-
-                <!-- Stats Right -->
-                <div class="flex items-center gap-3 shrink-0">
-                    <div class="text-right">
-                        <p class="text-[9px] uppercase tracking-wider text-blush-200/70">Waktu</p>
-                        <p id="display-timer" class="text-xs sm:text-sm font-extrabold text-gold-300 tabular-nums">00:00</p>
-                    </div>
-                    <div class="text-right">
-                        <p class="text-[9px] uppercase tracking-wider text-blush-200/70">Langkah</p>
-                        <p id="display-moves" class="text-xs sm:text-sm font-extrabold text-white tabular-nums">0</p>
-                    </div>
-                </div>
-            </div>
-
+        <!-- ==================== SCREEN 2: 3D WEBGL GAMEPLAY ==================== -->
+        <section id="screen-game" class="hidden w-full flex flex-col gap-1.5 relative">
             <!-- Lives & Bonus Info Bar (Mode Sulit) -->
-            <div id="hard-mode-bar" class="hidden bg-navy-900/90 border border-gold-400/30 rounded-xl px-3.5 py-1.5 flex items-center justify-between text-xs">
+            <div id="hard-mode-bar" class="hidden bg-navy-900/90 border border-gold-400/30 rounded-xl px-3.5 py-1 flex items-center justify-between text-xs">
                 <div class="flex items-center gap-1.5">
                     <span class="text-[11px] font-semibold text-blush-200">Nyawa:</span>
                     <span id="display-lives" class="tracking-tight text-sm">❤️❤️❤️❤️❤️❤️</span>
@@ -285,24 +230,24 @@
             </div>
 
             <!-- Peek Banner -->
-            <div id="peek-banner" class="hidden bg-gold-400/20 border border-gold-400/50 text-gold-200 text-xs font-semibold text-center py-1.5 px-3 rounded-xl">
-                👀 Intip posisi kartu... <span id="peek-countdown">2</span>d
+            <div id="peek-banner" class="hidden bg-gold-400/20 border border-gold-400/50 text-gold-200 text-xs font-semibold text-center py-1 px-3 rounded-xl">
+                👀 Intip posisi kartu 3D... <span id="peek-countdown">2</span>d
             </div>
 
             <!-- Bonus Toast Popup -->
-            <div id="bonus-toast" class="hidden fixed top-20 left-1/2 z-40 px-4 py-2 rounded-full bg-navy-950/95 border border-gold-400 text-gold-200 text-xs font-bold shadow-2xl whitespace-nowrap">
+            <div id="bonus-toast" class="hidden fixed top-16 left-1/2 z-40 px-4 py-2 rounded-full bg-navy-950/95 border border-gold-400 text-gold-200 text-xs font-bold shadow-2xl whitespace-nowrap">
                 ✨ Bonus Aktif!
             </div>
 
-            <!-- Cards Grid -->
-            <div id="cards-grid" class="grid gap-2 sm:gap-2.5 w-full max-h-[60dvh] mx-auto my-auto place-items-center"></div>
+            <!-- 3D WebGL Canvas Stage (Bersih tanpa overlay bawah) -->
+            <div id="webgl-container"></div>
 
             <!-- Bottom Game Controls -->
-            <div class="flex items-center justify-between pt-1">
-                <button id="btn-back-lobby" type="button" class="text-xs text-blush-200/80 hover:text-white flex items-center gap-1 py-1.5 px-2.5 rounded-lg hover:bg-navy-800/70 transition cursor-pointer">
+            <div class="flex items-center justify-between pt-0.5">
+                <button id="btn-back-lobby" type="button" class="text-xs text-blush-200/80 hover:text-white flex items-center gap-1 py-1 px-2.5 rounded-lg hover:bg-navy-800/70 transition cursor-pointer">
                     <span>‹ Ganti Mode / Level</span>
                 </button>
-                <button id="btn-restart-level" type="button" class="text-xs text-gold-300 hover:text-gold-200 flex items-center gap-1 py-1.5 px-2.5 rounded-lg hover:bg-navy-800/70 transition cursor-pointer">
+                <button id="btn-restart-level" type="button" class="text-xs text-gold-300 hover:text-gold-200 flex items-center gap-1 py-1 px-2.5 rounded-lg hover:bg-navy-800/70 transition cursor-pointer">
                     <span>↻ Ulangi Level</span>
                 </button>
             </div>
@@ -311,54 +256,51 @@
     </main>
 
     <!-- Footer -->
-    <footer class="w-full text-center py-2.5 px-4 text-[11px] text-blush-200/60 border-t border-gold-400/15">
+    <footer class="w-full text-center py-2 px-4 text-[11px] text-blush-200/60 border-t border-gold-400/15">
         Made with Love for <span class="text-blush-200 font-semibold">Kevin &amp; Nelli</span> • 30 Januari 2027 • Bengkalis
     </footer>
 
-    <!-- ==================== MODAL 0: PANDUAN CARA MAIN, MODE & KARTU BONUS ==================== -->
+    <!-- ==================== MODAL 0: PANDUAN CARA MAIN, KONTROL 3D & KARTU BONUS ==================== -->
     <div id="modal-guide" class="hidden fixed inset-0 z-50 bg-navy-950/85 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
         <div class="w-full max-w-md bg-navy-800 border border-gold-400/45 rounded-3xl p-5 sm:p-6 shadow-2xl my-auto">
             <div class="flex items-center justify-between mb-3 pb-2.5 border-b border-gold-400/20">
                 <div>
                     <h3 class="font-serif text-xl font-bold text-white flex items-center gap-2">
-                        <span>📖</span> Panduan Permainan
+                        <span>📖</span> Panduan Permainan 3D
                     </h3>
-                    <p class="text-[11px] text-gold-300">Kenny Memory Match • Kevin &amp; Nelli</p>
+                    <p class="text-[11px] text-gold-300">Kenny Memory Match 3D • Kevin &amp; Nelli</p>
                 </div>
                 <button id="btn-close-guide" type="button" class="w-8 h-8 rounded-full bg-navy-950 text-blush-200 hover:text-white flex items-center justify-center cursor-pointer">✕</button>
             </div>
 
             <div class="space-y-3.5 max-h-[65dvh] overflow-y-auto pr-1 text-left">
-                <!-- 1. Cara Main -->
                 <div class="p-3.5 rounded-2xl bg-navy-950/80 border border-gold-400/25">
-                    <h4 class="text-xs font-bold text-gold-200 uppercase tracking-wider mb-1.5">🎯 1. Cara Bermain</h4>
+                    <h4 class="text-xs font-bold text-gold-200 uppercase tracking-wider mb-1.5">🎯 1. Cara Bermain &amp; Kontrol 3D</h4>
                     <ul class="text-xs text-blush-100/90 space-y-1.5 leading-relaxed list-disc pl-4">
-                        <li>Pilih mode &amp; level (Level 1 sampai Level 10), lalu masukkan nama panggilanmu.</li>
-                        <li>Di awal setiap level, semua kartu terbuka selama <strong>2 detik</strong> untuk kamu hafalkan.</li>
-                        <li>Ketuk <strong>2 kartu</strong> untuk mencari pasangan gambar yang sama hingga semua kartu terbuka!</li>
+                        <li>Di awal level, semua kartu 3D berputar terbuka selama <strong>5 detik</strong> untuk kamu hafalkan.</li>
+                        <li>Ketuk <strong>2 kartu kristal 3D</strong> untuk mencocokkan pasangan foto yang sama.</li>
+                        <li><strong>Geser/seret layar</strong> untuk memutar perspektif kamera 3D sesuai sudut favoritmu!</li>
                     </ul>
                 </div>
 
-                <!-- 2. Perbedaan Mode -->
                 <div class="p-3.5 rounded-2xl bg-navy-950/80 border border-blush-300/30">
                     <h4 class="text-xs font-bold text-blush-200 uppercase tracking-wider mb-2">⚔️ 2. Perbedaan Mode</h4>
                     <div class="space-y-2 text-xs">
                         <div class="p-2.5 rounded-xl bg-blush-300/10 border border-blush-300/30">
                             <p class="font-bold text-blush-200">🌸 Mode Santai</p>
                             <p class="text-blush-100/85 mt-0.5 leading-snug">
-                                Bisa dimainkan sebagai <strong>Guest</strong> tanpa batas waktu dan tanpa pengurangan nyawa. Setiap selesai level terbuka <strong>Fakta Unik Kevin &amp; Nelli</strong>! (Tidak masuk Papan Skor Global).
+                                Bisa dimainkan sebagai <strong>Guest</strong> tanpa batas waktu dan tanpa pengurangan nyawa. Setiap selesai level terbuka <strong>Fakta Unik Kevin &amp; Nelli</strong>!
                             </p>
                         </div>
                         <div class="p-2.5 rounded-xl bg-gold-400/10 border border-gold-400/35">
                             <p class="font-bold text-gold-300">🔥 Mode Sulit (Top 10 Global)</p>
                             <p class="text-blush-100/85 mt-0.5 leading-snug">
-                                <strong>Wajib mengisi nama</strong>, punya <strong>Batas Waktu</strong>, <strong>6 Nyawa (❤️)</strong>, <strong>2x Kesempatan Lanjut</strong> tanpa mengulang kartu terbuka, serta masuk ke <strong>Top 10 Papan Skor Global</strong>!
+                                <strong>Wajib mengisi nama</strong>, punya <strong>Batas Waktu</strong>, <strong>6 Nyawa (❤️)</strong>, <strong>2x Kesempatan Lanjut</strong>, serta masuk ke <strong>Top 10 Papan Skor Global</strong>!
                             </p>
                         </div>
                     </div>
                 </div>
 
-                <!-- 3. Penjelasan Kartu Bonus -->
                 <div class="p-3.5 rounded-2xl bg-navy-950/80 border border-gold-400/30">
                     <h4 class="text-xs font-bold text-gold-200 uppercase tracking-wider mb-2">✨ 3. Kartu Bonus (Level 5–10 Mode Sulit)</h4>
                     <div class="grid grid-cols-1 gap-2 text-xs">
@@ -379,15 +321,15 @@
                         <div class="flex items-start gap-2.5 p-2 rounded-xl bg-navy-800/70">
                             <span class="text-base">👀</span>
                             <div>
-                                <p class="font-bold text-gold-200">Kartu Intip (Intip 2 Detik)</p>
-                                <p class="text-[11px] text-blush-100/80">Membuka sejenak semua kartu yang masih tertutup selama 2 detik.</p>
+                                <p class="font-bold text-gold-200">Kartu Intip (Intip 5 Detik)</p>
+                                <p class="text-[11px] text-blush-100/80">Memutar semua kartu tertutup selama 5 detik untuk diintip.</p>
                             </div>
                         </div>
                         <div class="flex items-start gap-2.5 p-2 rounded-xl bg-navy-800/70">
                             <span class="text-base">✨</span>
                             <div>
                                 <p class="font-bold text-blush-200">Kartu Ajaib (Auto-Match +5d)</p>
-                                <p class="text-[11px] text-blush-100/80">Otomatis menjodohkan 1 pasang kartu lain + bonus waktu 5 detik.</p>
+                                <p class="text-[11px] text-blush-100/80">Otomatis membuka 1 pasang kartu lain + bonus waktu 5 detik.</p>
                             </div>
                         </div>
                     </div>
@@ -395,7 +337,7 @@
             </div>
 
             <button id="btn-confirm-guide" type="button" class="mt-4 w-full py-3 rounded-2xl bg-gradient-to-r from-gold-400 via-gold-300 to-gold-400 hover:brightness-105 text-navy-950 font-bold text-xs sm:text-sm shadow-lg transition active:scale-95 cursor-pointer">
-                Siap Mengerti, Ayo Main! 🎮
+                Siap Mengerti, Ayo Main 3D! 🎮
             </button>
         </div>
     </div>
@@ -445,13 +387,12 @@
     <!-- ==================== MODAL 1: LEVEL COMPLETE / VICTORY ==================== -->
     <div id="modal-victory" class="hidden fixed inset-0 z-50 bg-navy-950/85 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
         <div class="w-full max-w-md bg-navy-800 border border-gold-400/45 rounded-3xl p-5 sm:p-6 shadow-2xl my-auto text-center">
-            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gold-400/20 border border-gold-400/40 text-gold-200 text-[10px] font-bold uppercase tracking-wider mb-2">
-                🎉 Level Selesai!
+            <div id="victory-level-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gold-400/20 border border-gold-400/40 text-gold-200 text-[10px] font-bold uppercase tracking-wider mb-2">
+                🎉 Level 1 Selesai!
             </div>
             <h2 id="victory-title" class="font-serif text-2xl sm:text-3xl font-bold text-white">Luar Biasa!</h2>
-            <p id="victory-subtitle" class="text-xs sm:text-sm text-blush-200/85 mt-1">Kamu berhasil mencocokkan semua kartu kenangan.</p>
+            <p id="victory-subtitle" class="text-xs sm:text-sm text-blush-200/85 mt-1">Kamu berhasil mencocokkan semua kartu kristal 3D.</p>
 
-            <!-- Summary Stats -->
             <div class="grid grid-cols-3 gap-2 my-4 bg-navy-950/80 border border-gold-400/25 rounded-2xl p-3">
                 <div>
                     <p class="text-[10px] text-blush-200/70 uppercase">Level</p>
@@ -467,16 +408,13 @@
                 </div>
             </div>
 
-            <!-- Kotak Fakta Unik Kevin & Nelli (Mode Santai) -->
             <div id="fun-fact-box" class="hidden mb-4 p-3.5 rounded-2xl bg-blush-300/15 border border-blush-300/40 text-left">
                 <p class="text-[11px] font-bold text-blush-200 uppercase tracking-wider mb-1">💌 Fakta Unik Kevin &amp; Nelli</p>
                 <p id="fun-fact-text" class="text-xs sm:text-sm text-white leading-relaxed"></p>
             </div>
 
-            <!-- Status Papan Skor (Mode Sulit vs Mode Santai) -->
             <p id="score-sync-status" class="text-[11px] text-gold-300/90 mb-3"></p>
 
-            <!-- Primary Action Buttons -->
             <div class="flex flex-col gap-2.5">
                 <button id="btn-next-level" type="button" class="w-full py-3 rounded-2xl bg-gradient-to-r from-gold-400 via-gold-300 to-gold-400 hover:brightness-105 text-navy-950 font-bold text-sm shadow-lg transition active:scale-95 cursor-pointer">
                     Lanjut ke Level Berikutnya →
@@ -491,12 +429,10 @@
                     </button>
                 </div>
 
-                <!-- Tombol Kembali ke Menu Utama -->
                 <button id="btn-victory-lobby" type="button" class="w-full py-2.5 px-3 rounded-xl bg-navy-950/85 hover:bg-navy-900 border border-blush-200/25 text-blush-200 text-xs font-semibold transition active:scale-95 cursor-pointer">
                     🏠 Kembali ke Menu Utama
                 </button>
 
-                <!-- Transisi Mulus ke Kenny Digital Photobooth -->
                 <div class="mt-1 pt-3 border-t border-gold-400/25 bg-navy-950/65 rounded-2xl p-3">
                     <p id="photobooth-invite-text" class="text-[11px] text-blush-100/90 mb-2 leading-snug">
                         Sudah pemanasan ingatan? Yuk abadikan gaya terbaikmu di <strong>Kenny Digital Photobooth</strong>!
@@ -515,7 +451,7 @@
             <div class="text-4xl mb-2" id="gameover-icon">💔</div>
             <h2 id="gameover-title" class="font-serif text-2xl font-bold text-white">Yah, Nyawa Habis!</h2>
             <p id="gameover-desc" class="text-xs sm:text-sm text-blush-200/85 mt-1.5 leading-relaxed">
-                Jangan khawatir! Kartu yang sudah terbuka tetap aman, kamu bisa langsung melanjutkan sisa kartu yang belum cocok.
+                Jangan khawatir! Kartu 3D yang sudah terbuka tetap aman, kamu bisa langsung melanjutkan sisa kartu yang belum cocok.
             </p>
 
             <div class="my-4 py-2.5 px-3 rounded-xl bg-navy-950/80 border border-gold-400/30 text-xs text-gold-200 font-semibold">
@@ -585,14 +521,14 @@
             { id: 'finelli-tag', label: '#fiNelliwithKevin', image: 'https://kepskii.github.io/matchmemory/foto4.png' },
             { id: 'she-said-yes', label: 'She Said Yes!', image: 'https://kepskii.github.io/matchmemory/foto5.png' },
             { id: 'the-groom', label: 'The Groom', image: 'https://kepskii.github.io/matchmemory/foto6.png' },
-            { id: 'wedding-rings', label: '30.01.2027', image: 'https://images.unsplash.com/photo-1515934751635-c81c6bc9a2d8?auto=format&fit=crop&w=420&q=80' },
-            { id: 'bengkalis-sea', label: 'LDR', image: 'https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=420&q=80' },
+            { id: 'wedding-rings', label: '30.01.2027', image: 'https://kepskii.github.io/matchmemory/foto8.png' },
+            { id: 'bengkalis-sea', label: 'LDR', image: 'https://images.unsplash.com/photo-1567899378494-47b22a2ae96a?auto=format&fit=crop&w=640&q=85' },
             { id: 'masjid-dome', label: 'Masjid Istiqomah', image: 'https://kepskii.github.io/matchmemory/foto7.png' },
-            { id: 'coffee-date', label: 'Sushi Date', image: 'https://images.unsplash.com/photo-1579871494447-9811cf80d66c?auto=format&fit=crop&w=420&q=80' },
-            { id: 'pink-bouquet', label: 'Love Letter', image: 'https://images.unsplash.com/photo-1579783902614-a3fb3927b6a5?auto=format&fit=crop&w=420&q=80' },
-            { id: 'kenny-forever', label: 'Kenny Forever', image: 'https://images.unsplash.com/photo-1522673607200-164d1b6ce486?auto=format&fit=crop&w=420&q=80' },
-            { id: 'sunset-walk', label: 'Golden Hour', image: 'https://images.unsplash.com/photo-1529634806980-85c3dd6d34ac?auto=format&fit=crop&w=420&q=80' },
-            { id: 'wedding-cake', label: 'Sweet Promise', image: 'https://images.unsplash.com/photo-1535254973040-607b474cb50d?auto=format&fit=crop&w=420&q=80' }
+            { id: 'coffee-date', label: 'Sushi Date', image: 'https://images.unsplash.com/photo-1579871494447-9811cf80d66c?auto=format&fit=crop&w=640&q=85' },
+            { id: 'pink-bouquet', label: 'Love Letter', image: 'https://images.unsplash.com/photo-1607344645866-009c320b63e0?auto=format&fit=crop&w=640&q=85' },
+            { id: 'kenny-forever', label: 'Kenny Forever', image: 'https://images.unsplash.com/photo-1522673607200-164d1b6ce486?auto=format&fit=crop&w=640&q=85' },
+            { id: 'sunset-walk', label: 'Golden Hour', image: 'https://images.unsplash.com/photo-1529634806980-85c3dd6d34ac?auto=format&fit=crop&w=640&q=85' },
+            { id: 'wedding-cake', label: 'Sweet Promise', image: 'https://images.unsplash.com/photo-1516589178581-6cd7833ae3b2?auto=format&fit=crop&w=640&q=85' }
         ];
 
         // --- 3. KARTU BONUS POSITIF (LEVEL 5 - 10 MODE SULIT) ---
@@ -601,68 +537,68 @@
                 id: 'bonus-time',
                 bonusType: 'time',
                 label: '⏳ Bonus +10d',
-                image: 'https://images.unsplash.com/photo-1501139083538-0139583c060f?auto=format&fit=crop&w=420&q=80'
+                image: 'https://images.unsplash.com/photo-1501139083538-0139583c060f?auto=format&fit=crop&w=640&q=85'
             },
             life: {
                 id: 'bonus-life',
                 bonusType: 'life',
                 label: '💖 Pulih +2 Nyawa',
-                image: 'https://images.unsplash.com/photo-1518199266791-5375a83190b7?auto=format&fit=crop&w=420&q=80'
+                image: 'https://images.unsplash.com/photo-1518199266791-5375a83190b7?auto=format&fit=crop&w=640&q=85'
             },
             peek: {
                 id: 'bonus-peek',
                 bonusType: 'peek',
-                label: '👀 Intip 2 Detik',
-                image: 'https://images.unsplash.com/photo-1516589178581-6cd7833ae3b2?auto=format&fit=crop&w=420&q=80'
+                label: '👀 Intip 5 Detik',
+                image: 'https://images.unsplash.com/photo-1494972308805-463bc619d34e?auto=format&fit=crop&w=640&q=85'
             },
             magic: {
                 id: 'bonus-magic',
                 bonusType: 'magic',
                 label: '✨ Kartu Ajaib',
-                image: 'https://images.unsplash.com/photo-1513151233558-d860c5398176?auto=format&fit=crop&w=420&q=80'
+                image: 'https://images.unsplash.com/photo-1513151233558-d860c5398176?auto=format&fit=crop&w=640&q=85'
             }
         };
 
         // --- 4. KONFIGURASI 10 LEVEL & FAKTA UNIK ---
         const levelConfigs = [
             {
-                level: 1, title: 'First Hello', pairs: 2, cols: 'grid-cols-2 max-w-[260px]', timeLimit: 25, bonuses: [],
+                level: 1, title: 'First Hello', pairs: 2, cols: 2, timeLimit: 25, bonuses: [],
                 funFact: 'Pertemuan pertama Kevin & Nelli berawal dari obrolan sederhana yang ternyata nyambung sampai lupa waktu!'
             },
             {
-                level: 2, title: 'Sushi & Talks', pairs: 3, cols: 'grid-cols-3 max-w-[360px]', timeLimit: 35, bonuses: [],
+                level: 2, title: 'Sushi & Talks', pairs: 3, cols: 3, timeLimit: 35, bonuses: [],
                 funFact: 'Nelli & Kevin paling hobi sushi date—kalau sudah ketemu menu favorit berdua selalu kompak!'
             },
             {
-                level: 3, title: 'LDR Story', pairs: 4, cols: 'grid-cols-4 max-w-[440px]', timeLimit: 45, bonuses: [],
+                level: 3, title: 'LDR Story', pairs: 4, cols: 4, timeLimit: 45, bonuses: [],
                 funFact: 'Jarak dan LDR justru jadi saksi cerita serunya perjalanan pulang-pergi demi bertemu di akhir pekan.'
             },
             {
-                level: 4, title: 'Little Moments', pairs: 5, cols: 'grid-cols-5 max-w-[520px]', timeLimit: 55, bonuses: [],
+                level: 4, title: 'Little Moments', pairs: 5, cols: 5, timeLimit: 55, bonuses: [],
                 funFact: 'Di antara mereka berdua, Kevin yang paling jago mengingat tanggal-tanggal kecil, sementara Nelli jago bikin kejutan manis.'
             },
             {
-                level: 5, title: 'She Said Yes!', pairs: 6, cols: 'grid-cols-4 max-w-[420px]', timeLimit: 65, bonuses: ['time'],
+                level: 5, title: 'She Said Yes!', pairs: 6, cols: 4, timeLimit: 65, bonuses: ['time'],
                 funFact: 'Momen lamaran sederhana penuh haru jadi titik awal tagar #fiNelliwithKevin resmi lahir!'
             },
             {
-                level: 6, title: 'Save The Date', pairs: 8, cols: 'grid-cols-4 max-w-[390px]', timeLimit: 80, bonuses: ['life', 'peek'],
+                level: 6, title: 'Save The Date', pairs: 8, cols: 4, timeLimit: 80, bonuses: ['life', 'peek'],
                 funFact: 'Tanggal 30 Januari 2027 dipilih khusus setelah musyawarah hangat kedua keluarga besar di Bengkalis.'
             },
             {
-                level: 7, title: 'Masjid Istiqomah', pairs: 10, cols: 'grid-cols-5 max-w-[450px]', timeLimit: 95, bonuses: ['time', 'magic'],
+                level: 7, title: 'Masjid Istiqomah', pairs: 10, cols: 5, timeLimit: 95, bonuses: ['time', 'magic'],
                 funFact: 'Masjid Agung Istiqomah Bengkalis menjadi lokasi impian mereka untuk mengucap janji suci akad nikah.'
             },
             {
-                level: 8, title: 'Wedding Prep', pairs: 12, cols: 'grid-cols-6 max-w-[520px]', timeLimit: 110, bonuses: ['life', 'time'],
+                level: 8, title: 'Wedding Prep', pairs: 12, cols: 6, timeLimit: 110, bonuses: ['life', 'time'],
                 funFact: 'Tema Navy, Blush Pink & Gold dipilih karena memadukan karakter tenang Kevin dan sisi ceria lembut Nelli.'
             },
             {
-                level: 9, title: 'Almost Forever', pairs: 14, cols: 'grid-cols-7 max-w-[580px]', timeLimit: 125, bonuses: ['peek', 'magic'],
+                level: 9, title: 'Almost Forever', pairs: 14, cols: 7, timeLimit: 125, bonuses: ['peek', 'magic'],
                 funFact: 'Selama persiapan pernikahan, game kecil-kecilan seperti ini sering jadi hiburan penghilang penat mereka.'
             },
             {
-                level: 10, title: 'Kenny Forever', pairs: 14, cols: 'grid-cols-7 max-w-[580px]', timeLimit: 120, bonuses: ['time', 'life', 'peek'],
+                level: 10, title: 'Kenny Forever', pairs: 14, cols: 7, timeLimit: 120, bonuses: ['time', 'life', 'peek'],
                 funFact: 'Terima kasih sudah bermain sampai Level 10! Doa restu kalian adalah hadiah terindah bagi Kevin & Nelli.'
             }
         ];
@@ -673,7 +609,7 @@
 
         const state = {
             playerName: '',
-            gameMode: 'santai', // 'santai' | 'sulit'
+            gameMode: 'santai',
             selectedStartLevel: 1,
             currentLevel: 1,
             cards: [],
@@ -718,7 +654,510 @@
             [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => playTone(f, 'triangle', 0.24, i * 0.1));
         }
 
-        // --- 7. LOBBY & GUIDE MODAL INITIALIZATION ---
+        // --- 7. THREE.JS FULL 3D WEBGL ENGINE ---
+        const webglContainer = document.getElementById('webgl-container');
+        let scene, camera, renderer, raycaster, pointer;
+        let cardMeshes = [];
+        let particleSystem = null;
+        let stageMesh = null;
+        let rimLight = null;
+        let backCardTexture = null;
+        const frontTextureCache = new Map();
+
+        // Camera orbit / tilt state
+        let camOrbitYaw = 0;
+        let camOrbitPitch = 0;
+        let targetYaw = 0;
+        let targetPitch = 0;
+        let isDraggingCamera = false;
+        let dragMovedDistance = 0;
+        let prevPointerPos = { x: 0, y: 0 };
+        let hoveredCardIndex = -1;
+        let animClock = null;
+
+        function createBackCardTexture() {
+            if (backCardTexture) return backCardTexture;
+            const c = document.createElement('canvas');
+            c.width = 1024;
+            c.height = 1364;
+            const ctx = c.getContext('2d');
+
+            // Deep Royal Navy Radial
+            const grad = ctx.createRadialGradient(512, 682, 60, 512, 682, 760);
+            grad.addColorStop(0, '#18244D');
+            grad.addColorStop(0.65, '#0D142E');
+            grad.addColorStop(1, '#070C1B');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, 1024, 1364);
+
+            // Double Gold Frame
+            ctx.strokeStyle = '#D4AF37';
+            ctx.lineWidth = 14;
+            ctx.strokeRect(36, 36, 952, 1292);
+
+            ctx.strokeStyle = 'rgba(212, 175, 55, 0.35)';
+            ctx.lineWidth = 6;
+            ctx.strokeRect(68, 68, 888, 1228);
+
+            // Dashed Circle
+            ctx.save();
+            ctx.strokeStyle = 'rgba(212, 175, 55, 0.75)';
+            ctx.lineWidth = 8;
+            ctx.setLineDash([20, 20]);
+            ctx.beginPath();
+            ctx.arc(512, 682, 264, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+
+            // K&N Neon Monogram
+            ctx.textAlign = 'center';
+            ctx.save();
+            ctx.font = 'italic bold 216px "Playfair Display", Georgia, serif';
+            ctx.fillStyle = '#FF85C0';
+            ctx.shadowColor = 'rgba(244, 143, 177, 0.95)';
+            ctx.shadowBlur = 44;
+            ctx.fillText('K&N', 512, 708);
+            ctx.restore();
+
+            ctx.font = '700 52px "Plus Jakarta Sans", sans-serif';
+            ctx.fillStyle = '#F3E5AB';
+            ctx.fillText('30.01.27', 512, 810);
+
+            backCardTexture = new THREE.CanvasTexture(c);
+            backCardTexture.minFilter = THREE.LinearFilter;
+            backCardTexture.magFilter = THREE.LinearFilter;
+            backCardTexture.generateMipmaps = false;
+            backCardTexture.anisotropy = renderer ? renderer.capabilities.getMaxAnisotropy() : 8;
+            return backCardTexture;
+        }
+
+        function drawFrontTextureCanvas(item, img) {
+            const c = document.createElement('canvas');
+            c.width = 1024;
+            c.height = 1364;
+            const ctx = c.getContext('2d');
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'high';
+            const isBonus = Boolean(item.bonusType);
+
+            ctx.fillStyle = '#070C1B';
+            ctx.fillRect(0, 0, 1024, 1364);
+
+            const footerH = 184;
+            const photoH = 1364 - footerH;
+
+            if (img) {
+                const imgRatio = img.width / img.height;
+                const boxRatio = 1024 / photoH;
+                let dw = 1024, dh = photoH, ox = 0, oy = 0;
+                if (imgRatio > boxRatio) {
+                    dw = photoH * imgRatio;
+                    ox = -(dw - 1024) / 2;
+                } else {
+                    dh = 1024 / imgRatio;
+                    oy = -(dh - photoH) * 0.16;
+                }
+                ctx.drawImage(img, ox, oy, dw, dh);
+            } else {
+                const fGrad = ctx.createLinearGradient(0, 0, 0, photoH);
+                fGrad.addColorStop(0, '#1F2F56');
+                fGrad.addColorStop(1, '#0B132B');
+                ctx.fillStyle = fGrad;
+                ctx.fillRect(0, 0, 1024, photoH);
+
+                ctx.textAlign = 'center';
+                ctx.font = 'italic bold 192px "Playfair Display", Georgia, serif';
+                ctx.fillStyle = '#FF85C0';
+                ctx.fillText('K&N', 512, photoH / 2 + 48);
+            }
+
+            // Bottom Label Bar
+            ctx.fillStyle = '#070C1B';
+            ctx.fillRect(0, photoH, 1024, footerH);
+
+            ctx.strokeStyle = 'rgba(212, 175, 55, 0.65)';
+            ctx.lineWidth = 8;
+            ctx.beginPath();
+            ctx.moveTo(0, photoH);
+            ctx.lineTo(1024, photoH);
+            ctx.stroke();
+
+            ctx.textAlign = 'center';
+            ctx.font = '700 64px "Plus Jakarta Sans", sans-serif';
+            ctx.fillStyle = isBonus ? '#E6C665' : '#FCE7F3';
+            ctx.fillText(item.label, 512, photoH + 112);
+
+            // Outer Gold Border
+            ctx.strokeStyle = isBonus ? '#E6C665' : '#D4AF37';
+            ctx.lineWidth = 18;
+            ctx.strokeRect(9, 9, 1006, 1346);
+
+            const tex = new THREE.CanvasTexture(c);
+            tex.minFilter = THREE.LinearFilter;
+            tex.magFilter = THREE.LinearFilter;
+            tex.generateMipmaps = false;
+            tex.anisotropy = renderer ? renderer.capabilities.getMaxAnisotropy() : 8;
+            return tex;
+        }
+
+        function getFrontCardTexture(item) {
+            if (frontTextureCache.has(item.id)) {
+                return frontTextureCache.get(item.id);
+            }
+            // Buat tekstur placeholder langsung agar kartu siap tampil instan, lalu update saat foto selesai dimuat
+            const initialTex = drawFrontTextureCanvas(item, null);
+            frontTextureCache.set(item.id, initialTex);
+
+            const img = new Image();
+            img.crossOrigin = 'anonymous';
+            img.onload = () => {
+                const loadedTex = drawFrontTextureCanvas(item, img);
+                frontTextureCache.set(item.id, loadedTex);
+                // Perbarui semua mesh kartu yang menggunakan id ini
+                cardMeshes.forEach((mesh) => {
+                    if (mesh.userData.cardId === item.id && mesh.material[4]) {
+                        mesh.material[4].map = loadedTex;
+                        mesh.material[4].needsUpdate = true;
+                    }
+                });
+            };
+            img.src = item.image;
+
+            return initialTex;
+        }
+
+        function initThreeScene() {
+            if (scene) return;
+            animClock = new THREE.Clock();
+
+            scene = new THREE.Scene();
+            scene.fog = new THREE.FogExp2(0x070c1b, 0.032);
+
+            const width = webglContainer.clientWidth || 600;
+            const height = webglContainer.clientHeight || 420;
+            camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 100);
+            camera.position.set(0, 0, 11.4);
+            camera.lookAt(0, 0, 0);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setSize(width, height);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            webglContainer.appendChild(renderer.domElement);
+
+            // Lighting: Ambient + Key + Blush Pink Fill + Gold Rim
+            // Lighting: Soft Ambient + Rim Light untuk pinggiran emas (tanpa menyilaukan foto)
+            const ambientLight = new THREE.AmbientLight(0xfce7f3, 0.85);
+            scene.add(ambientLight);
+
+            const dirLight = new THREE.DirectionalLight(0xfff5e4, 0.55);
+            dirLight.position.set(5, 8, 10);
+            scene.add(dirLight);
+
+            const pinkPoint = new THREE.PointLight(0xff85c0, 0.65, 25);
+            pinkPoint.position.set(-6, -4, 7);
+            scene.add(pinkPoint);
+
+            rimLight = new THREE.PointLight(0xd4af37, 0.85, 25);
+            rimLight.position.set(6, 5, 6);
+            scene.add(rimLight);
+
+            // Subtle Velvet/Crystal Stage Backdrop Plane
+            const stageGeo = new THREE.PlaneGeometry(24, 18);
+            const stageMat = new THREE.MeshStandardMaterial({
+                color: 0x090f24,
+                roughness: 0.75,
+                metalness: 0.25
+            });
+            stageMesh = new THREE.Mesh(stageGeo, stageMat);
+            stageMesh.position.z = -0.85;
+            stageMesh.receiveShadow = true;
+            scene.add(stageMesh);
+
+            // Floating Golden Dust Particles
+            const particleCount = 90;
+            const positions = new Float32Array(particleCount * 3);
+            for (let i = 0; i < particleCount; i++) {
+                positions[i * 3] = (Math.random() - 0.5) * 18;
+                positions[i * 3 + 1] = (Math.random() - 0.5) * 14;
+                positions[i * 3 + 2] = (Math.random() - 0.3) * 6;
+            }
+            const pGeo = new THREE.BufferGeometry();
+            pGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            const pMat = new THREE.PointsMaterial({
+                color: 0xf3e5ab,
+                size: 0.085,
+                transparent: true,
+                opacity: 0.75
+            });
+            particleSystem = new THREE.Points(pGeo, pMat);
+            scene.add(particleSystem);
+
+            raycaster = new THREE.Raycaster();
+            pointer = new THREE.Vector2();
+
+            bindWebGLInteractions();
+            window.addEventListener('resize', onWebGLResize);
+            animateThreeLoop();
+        }
+
+        function onWebGLResize() {
+            if (!renderer || !camera || !webglContainer) return;
+            const w = webglContainer.clientWidth;
+            const h = webglContainer.clientHeight;
+            if (w <= 0 || h <= 0) return;
+            camera.aspect = w / h;
+            camera.updateProjectionMatrix();
+            renderer.setSize(w, h);
+            layout3DCards(true);
+        }
+
+        function bindWebGLInteractions() {
+            const dom = renderer.domElement;
+
+            dom.addEventListener('pointerdown', (e) => {
+                isDraggingCamera = true;
+                dragMovedDistance = 0;
+                prevPointerPos = { x: e.clientX, y: e.clientY };
+            });
+
+            dom.addEventListener('pointermove', (e) => {
+                const rect = dom.getBoundingClientRect();
+                pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+                pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+
+                if (isDraggingCamera) {
+                    const dx = e.clientX - prevPointerPos.x;
+                    const dy = e.clientY - prevPointerPos.y;
+                    dragMovedDistance += Math.hypot(dx, dy);
+                    targetYaw = Math.max(-0.42, Math.min(0.42, targetYaw + dx * 0.0045));
+                    targetPitch = Math.max(-0.32, Math.min(0.32, targetPitch + dy * 0.0045));
+                    prevPointerPos = { x: e.clientX, y: e.clientY };
+                } else {
+                    // Hover highlight
+                    raycaster.setFromCamera(pointer, camera);
+                    const hits = raycaster.intersectObjects(cardMeshes, false);
+                    hoveredCardIndex = hits.length > 0 ? hits[0].object.userData.index : -1;
+                    dom.style.cursor = hoveredCardIndex !== -1 ? 'pointer' : 'grab';
+                }
+            });
+
+            window.addEventListener('pointerup', (e) => {
+                if (!isDraggingCamera) return;
+                isDraggingCamera = false;
+
+                // Jika bukan geser kamera (tap/klik bersih), proses klik kartu 3D
+                if (dragMovedDistance < 10) {
+                    const rect = dom.getBoundingClientRect();
+                    if (
+                        e.clientX >= rect.left &&
+                        e.clientX <= rect.right &&
+                        e.clientY >= rect.top &&
+                        e.clientY <= rect.bottom
+                    ) {
+                        pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+                        pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+                        raycaster.setFromCamera(pointer, camera);
+                        const hits = raycaster.intersectObjects(cardMeshes, false);
+                        if (hits.length > 0) {
+                            const clickedIdx = hits[0].object.userData.index;
+                            handleCardClick(clickedIdx);
+                        }
+                    }
+                }
+            });
+        }
+
+        function build3DCardsScene() {
+            initThreeScene();
+
+            // Hapus mesh kartu lama
+            cardMeshes.forEach(m => scene.remove(m));
+            cardMeshes = [];
+
+            const backTex = createBackCardTexture();
+
+            // Sisi samping kartu emas metalik ( ketebalan fisik 3D )
+            const edgeGoldMat = new THREE.MeshStandardMaterial({
+                color: 0xd4af37,
+                metalness: 0.78,
+                roughness: 0.25
+            });
+
+            state.cards.forEach((card, idx) => {
+                const frontTex = getFrontCardTexture(card);
+
+                // MeshBasicMaterial agar warna foto asli jernih tajam 100% bebas silau lampu
+                const frontMat = new THREE.MeshBasicMaterial({
+                    map: frontTex
+                });
+
+                const backMat = new THREE.MeshStandardMaterial({
+                    map: backTex,
+                    roughness: 0.58,
+                    metalness: 0.12
+                });
+
+                // Urutan material BoxGeometry: +X, -X, +Y, -Y, +Z (depan/foto), -Z (belakang/K&N)
+                const materials = [
+                    edgeGoldMat,
+                    edgeGoldMat,
+                    edgeGoldMat,
+                    edgeGoldMat,
+                    frontMat,
+                    backMat
+                ];
+
+                const geo = new THREE.BoxGeometry(1, 1.34, 0.085);
+                const mesh = new THREE.Mesh(geo, materials);
+                mesh.castShadow = true;
+                mesh.receiveShadow = true;
+
+                // Awal tertutup: rotasi Y = Math.PI sehingga sisi -Z (K&N) menghadap kamera
+                const initialRotY = card.flipped || card.matched ? 0 : Math.PI;
+                mesh.rotation.y = initialRotY;
+
+                mesh.userData = {
+                    index: idx,
+                    cardId: card.id,
+                    basePos: new THREE.Vector3(0, 0, 0),
+                    targetRotY: initialRotY,
+                    targetScale: 1,
+                    phaseOffset: idx * 0.45
+                };
+
+                scene.add(mesh);
+                cardMeshes.push(mesh);
+            });
+
+            layout3DCards(true);
+        }
+
+        function layout3DCards(immediate = false) {
+            if (!camera || cardMeshes.length === 0) return;
+            const total = cardMeshes.length;
+            const isMobile = (webglContainer.clientWidth || window.innerWidth) < 560;
+
+            // Pilih jumlah kolom optimal agar ukuran kartu maksimal dan tidak kekecilan di Level 5-10
+            let cols = 4;
+            if (total === 4) cols = 2;
+            else if (total === 6) cols = 3;
+            else if (total === 8) cols = 4;
+            else if (total === 10) cols = isMobile ? 3 : 5;
+            else if (total === 12) cols = isMobile ? 3 : 4;
+            else if (total === 16) cols = 4;
+            else if (total === 20) cols = isMobile ? 4 : 5;
+            else if (total === 24) cols = isMobile ? 4 : 6;
+            else if (total >= 28) cols = isMobile ? 4 : 7;
+
+            const rows = Math.ceil(total / cols);
+            const aspect = (webglContainer.clientWidth || 600) / (webglContainer.clientHeight || 460);
+
+            // Hitung area pandang pada z = 0 dengan pemanfaatan ruang layar yang lebih luas (0.94)
+            const camDist = 11.4;
+            const vFovRad = (camera.fov * Math.PI) / 180;
+            const visibleH = 2 * Math.tan(vFovRad / 2) * camDist * 0.93;
+            const visibleW = visibleH * aspect * 0.96;
+
+            // Jarak antar kartu lebih rapat di level banyak kartu (Level 5+) agar kartu lebih besar & leluasa
+            const gapRatio = total >= 20 ? 0.09 : total >= 12 ? 0.11 : 0.15;
+            const cellW = visibleW / (cols + (cols - 1) * gapRatio);
+            const cellH = visibleH / (rows + (rows - 1) * gapRatio);
+            const cardW = Math.min(cellW, cellH / 1.34, 2.05);
+            const cardH = cardW * 1.34;
+            const stepX = cardW * (1 + gapRatio);
+            const stepY = cardH * (1 + gapRatio);
+
+            cardMeshes.forEach((mesh, idx) => {
+                const r = Math.floor(idx / cols);
+                const c = idx % cols;
+                const itemsInThisRow = r === rows - 1 ? total - r * cols : cols;
+                const rowWidth = (itemsInThisRow - 1) * stepX;
+                const totalHeight = (rows - 1) * stepY;
+
+                const x = c * stepX - rowWidth / 2;
+                const y = totalHeight / 2 - r * stepY + 0.12;
+                // Sedikit lengkungan silinder halus agar terasa 3D
+                const zCurve = -Math.abs(x) * 0.03;
+
+                mesh.userData.basePos.set(x, y, zCurve);
+                mesh.userData.targetScale = cardW;
+
+                if (immediate) {
+                    mesh.position.copy(mesh.userData.basePos);
+                    mesh.scale.set(cardW, cardW, cardW);
+                }
+            });
+        }
+
+        function sync3DCardsTarget() {
+            state.cards.forEach((card, idx) => {
+                const mesh = cardMeshes[idx];
+                if (!mesh) return;
+                const isFaceUp = card.flipped || card.matched;
+                mesh.userData.targetRotY = isFaceUp ? 0 : Math.PI;
+            });
+        }
+
+        function animateThreeLoop() {
+            requestAnimationFrame(animateThreeLoop);
+            if (!renderer || !scene || !camera) return;
+
+            const t = animClock ? animClock.getElapsedTime() : 0;
+
+            // Smooth camera angle interpolation
+            camOrbitYaw += (targetYaw - camOrbitYaw) * 0.08;
+            camOrbitPitch += (targetPitch - camOrbitPitch) * 0.08;
+
+            const basePitch = -0.18;
+            const radius = 11.4;
+            const totalPitch = basePitch + camOrbitPitch;
+
+            camera.position.x = Math.sin(camOrbitYaw) * radius;
+            camera.position.y = Math.sin(totalPitch) * radius;
+            camera.position.z = Math.cos(camOrbitYaw) * Math.cos(totalPitch) * radius;
+            camera.lookAt(0, 0, 0);
+
+            // Animate floating particles
+            if (particleSystem) {
+                particleSystem.rotation.y = t * 0.04;
+                particleSystem.position.y = Math.sin(t * 0.4) * 0.15;
+            }
+
+            // Animate each 3D card smoothly (flip + float + hover lift)
+            cardMeshes.forEach((mesh, idx) => {
+                const card = state.cards[idx];
+                if (!card) return;
+
+                // Rotasi Y mulus
+                mesh.rotation.y += (mesh.userData.targetRotY - mesh.rotation.y) * 0.16;
+
+                // Efek melayang & terangkat saat dipilih/hover
+                const isHovered = idx === hoveredCardIndex && !state.isLocked && !card.flipped && !card.matched;
+                const isFlippedNow = card.flipped && !card.matched;
+                const floatZ = Math.sin(t * 2.1 + mesh.userData.phaseOffset) * 0.045;
+                const liftZ = isFlippedNow ? 0.38 : isHovered ? 0.24 : card.matched ? 0.08 : 0;
+
+                const targetX = mesh.userData.basePos.x;
+                const targetY = mesh.userData.basePos.y;
+                const targetZ = mesh.userData.basePos.z + floatZ + liftZ;
+
+                mesh.position.x += (targetX - mesh.position.x) * 0.14;
+                mesh.position.y += (targetY - mesh.position.y) * 0.14;
+                mesh.position.z += (targetZ - mesh.position.z) * 0.16;
+
+                const scaleBoost = isHovered ? 1.07 : isFlippedNow ? 1.05 : 1.0;
+                const s = mesh.userData.targetScale * scaleBoost;
+                mesh.scale.x += (s - mesh.scale.x) * 0.15;
+                mesh.scale.y += (s - mesh.scale.y) * 0.15;
+                mesh.scale.z += (s - mesh.scale.z) * 0.15;
+            });
+
+            renderer.render(scene, camera);
+        }
+
+        // --- 8. LOBBY & GUIDE MODAL INITIALIZATION ---
         const modalGuide = document.getElementById('modal-guide');
         document.getElementById('btn-open-guide').addEventListener('click', () => {
             modalGuide.classList.remove('hidden');
@@ -745,7 +1184,7 @@
                 btn.textContent = `LV ${cfg.level}`;
                 btn.addEventListener('click', () => {
                     state.selectedStartLevel = cfg.level;
-                    levelPreviewInfo.textContent = `Level ${cfg.level} • ${cfg.pairs * 2} Kartu (${cfg.pairs} Pasang)`;
+                    levelPreviewInfo.textContent = `Level ${cfg.level} • ${cfg.pairs * 2} Kartu 3D (${cfg.pairs} Pasang)`;
                     renderLevelButtons();
                 });
                 levelSelectorGrid.appendChild(btn);
@@ -753,7 +1192,6 @@
         }
         renderLevelButtons();
 
-        // Mode Switcher
         const btnModeSantai = document.getElementById('btn-mode-santai');
         const btnModeSulit = document.getElementById('btn-mode-sulit');
 
@@ -770,13 +1208,11 @@
         btnModeSantai.addEventListener('click', () => setGameMode('santai'));
         btnModeSulit.addEventListener('click', () => setGameMode('sulit'));
 
-        // Sound Toggle
         document.getElementById('btn-sound-toggle').addEventListener('click', (e) => {
             state.soundEnabled = !state.soundEnabled;
             e.currentTarget.textContent = state.soundEnabled ? '🔊' : '🔇';
         });
 
-        // Modal Input Nama Setelah Pilih Mode
         const modalPlayerName = document.getElementById('modal-player-name');
         const playerNameInput = document.getElementById('player-name-input');
         const nameInputError = document.getElementById('name-input-error');
@@ -840,7 +1276,7 @@
             }
         });
 
-        // --- 8. CORE GAMEPLAY ENGINE ---
+        // --- 9. CORE GAMEPLAY ENGINE ---
         function shuffleArray(arr) {
             const copy = [...arr];
             for (let i = copy.length - 1; i > 0; i--) {
@@ -855,7 +1291,6 @@
             state.currentLevel = levelNum;
             const cfg = levelConfigs[levelNum - 1];
 
-            // Build Deck
             let chosenItems = [];
             if (state.gameMode === 'sulit' && cfg.bonuses.length > 0) {
                 const bonusCards = cfg.bonuses.map(bKey => bonusCardDefinitions[bKey]);
@@ -883,13 +1318,13 @@
             state.isLocked = true;
             state.isPeeking = true;
 
-            // Switch Screen
             document.getElementById('screen-welcome').classList.add('hidden');
             document.getElementById('modal-victory').classList.add('hidden');
             document.getElementById('modal-gameover').classList.add('hidden');
+            document.getElementById('header-brand-info').classList.add('hidden');
+            document.getElementById('header-game-hud').classList.remove('hidden');
             document.getElementById('screen-game').classList.remove('hidden');
 
-            // Update HUD
             document.getElementById('display-level-num').textContent = cfg.level;
             document.getElementById('display-level-subtitle').textContent = cfg.title;
             document.getElementById('display-player-name').textContent = state.playerName;
@@ -918,17 +1353,17 @@
             }
 
             updateTimerHUD();
-            renderCardsGrid(cfg.cols);
+            build3DCardsScene();
+            onWebGLResize();
 
-            // Initial 2-Second Peek
-            runPeekPhase(2);
+            runPeekPhase(5);
         }
 
         function runPeekPhase(seconds) {
             state.isLocked = true;
             state.isPeeking = true;
             state.cards.forEach(c => { if (!c.matched) c.flipped = true; });
-            syncCardsDOM();
+            sync3DCardsTarget();
 
             const peekBanner = document.getElementById('peek-banner');
             const peekCount = document.getElementById('peek-countdown');
@@ -944,7 +1379,7 @@
                     clearInterval(peekTimer);
                     peekBanner.classList.add('hidden');
                     state.cards.forEach(c => { if (!c.matched) c.flipped = false; });
-                    syncCardsDOM();
+                    sync3DCardsTarget();
                     state.isPeeking = false;
                     state.isLocked = false;
                     startMainTimer();
@@ -996,56 +1431,6 @@
             document.getElementById('display-lives').textContent = hearts;
         }
 
-        function renderCardsGrid(colsClass) {
-            const grid = document.getElementById('cards-grid');
-            grid.className = `grid gap-2 sm:gap-2.5 w-full max-h-[60dvh] mx-auto my-auto place-items-center ${colsClass}`;
-            grid.innerHTML = '';
-
-            state.cards.forEach((card, index) => {
-                const isBonus = Boolean(card.bonusType);
-                const cardEl = document.createElement('div');
-                cardEl.className = 'card-scene cursor-pointer';
-                cardEl.dataset.index = index;
-
-                cardEl.innerHTML = `
-                    <div class="card-inner ${card.flipped ? 'flipped' : ''} ${card.matched ? 'matched' : ''}">
-                        <!-- Sisi Belakang Kartu (Navy Gelap Bingkai Emas & Lingkaran Titik K&N) -->
-                        <div class="card-face card-back flex items-center justify-center p-1.5">
-                            <div class="w-[74%] max-w-[68px] aspect-square rounded-full border border-dashed border-gold-400/65 flex flex-col items-center justify-center">
-                                <span class="kn-monogram text-base sm:text-xl leading-none">K&amp;N</span>
-                                <span class="text-[7px] sm:text-[8px] font-semibold tracking-widest text-gold-200/85 uppercase mt-0.5">30.01.27</span>
-                            </div>
-                        </div>
-                        <!-- Sisi Depan Kartu (Foto Penuh + Label) -->
-                        <div class="card-face card-front flex flex-col">
-                            <div class="flex-1 w-full bg-cover bg-center bg-no-repeat" style="background-image: url('${card.image}');"></div>
-                            <div class="px-1.5 py-1 bg-navy-950/95 border-t border-gold-400/35 text-center shrink-0">
-                                <span class="block text-[9px] sm:text-[10px] font-bold tracking-wide truncate ${
-                                    isBonus ? 'text-gold-300' : 'text-blush-100'
-                                }">${card.label}</span>
-                            </div>
-                        </div>
-                    </div>
-                `;
-
-                cardEl.addEventListener('click', () => handleCardClick(index));
-                grid.appendChild(cardEl);
-            });
-        }
-
-        function syncCardsDOM() {
-            const grid = document.getElementById('cards-grid');
-            const cardNodes = grid.children;
-            state.cards.forEach((card, idx) => {
-                const node = cardNodes[idx];
-                if (!node) return;
-                const inner = node.querySelector('.card-inner');
-                if (!inner) return;
-                inner.classList.toggle('flipped', card.flipped);
-                inner.classList.toggle('matched', card.matched);
-            });
-        }
-
         function handleCardClick(index) {
             if (state.isLocked || state.isPeeking) return;
             const card = state.cards[index];
@@ -1054,7 +1439,7 @@
             sfxFlip();
             card.flipped = true;
             state.flippedIndices.push(index);
-            syncCardsDOM();
+            sync3DCardsTarget();
 
             if (state.flippedIndices.length === 2) {
                 state.moves++;
@@ -1083,10 +1468,10 @@
                 updateLivesHUD();
                 showBonusToast('💖 Nyawa Pulih +2!');
             } else if (bonusType === 'peek') {
-                showBonusToast('👀 Kartu Intip Aktif (2 Detik)!');
+                showBonusToast('👀 Kartu Intip Aktif (5 Detik)!');
                 setTimeout(() => {
                     if (state.matchedPairs < state.totalPairs) {
-                        runPeekPhase(2);
+                        runPeekPhase(5);
                     }
                 }, 400);
             } else if (bonusType === 'magic') {
@@ -1104,7 +1489,7 @@
                         state.cards[idx].matched = true;
                     });
                     state.matchedPairs++;
-                    syncCardsDOM();
+                    sync3DCardsTarget();
                 }
                 state.timeRemaining += 5;
                 updateTimerHUD();
@@ -1124,7 +1509,7 @@
                     card2.matched = true;
                     state.matchedPairs++;
                     state.flippedIndices = [];
-                    syncCardsDOM();
+                    sync3DCardsTarget();
 
                     if (card1.bonusType) {
                         applyBonusEffect(card1.bonusType);
@@ -1136,16 +1521,16 @@
 
                     if (state.matchedPairs >= state.totalPairs) {
                         clearInterval(state.timerInterval);
-                        setTimeout(handleLevelVictory, 450);
+                        setTimeout(handleLevelVictory, 480);
                     }
-                }, 320);
+                }, 360);
             } else {
                 sfxWrong();
                 setTimeout(() => {
                     card1.flipped = false;
                     card2.flipped = false;
                     state.flippedIndices = [];
-                    syncCardsDOM();
+                    sync3DCardsTarget();
                     state.isLocked = false;
 
                     if (state.gameMode === 'sulit') {
@@ -1156,11 +1541,11 @@
                             triggerGameOver('nyawa');
                         }
                     }
-                }, 680);
+                }, 720);
             }
         }
 
-        // --- 9. VICTORY, GAME OVER & RETRY CONTINUE ---
+        // --- 10. VICTORY, GAME OVER & RETRY CONTINUE ---
         function triggerGameOver(reason) {
             const modal = document.getElementById('modal-gameover');
             const icon = document.getElementById('gameover-icon');
@@ -1201,7 +1586,7 @@
 
             updateLivesHUD();
             updateTimerHUD();
-            syncCardsDOM();
+            sync3DCardsTarget();
 
             document.getElementById('modal-gameover').classList.add('hidden');
             startMainTimer();
@@ -1212,6 +1597,8 @@
             document.getElementById('modal-victory').classList.add('hidden');
             document.getElementById('modal-gameover').classList.add('hidden');
             document.getElementById('screen-game').classList.add('hidden');
+            document.getElementById('header-game-hud').classList.add('hidden');
+            document.getElementById('header-brand-info').classList.remove('hidden');
             document.getElementById('screen-welcome').classList.remove('hidden');
         }
 
@@ -1246,6 +1633,8 @@
             }
             const cfg = levelConfigs[state.currentLevel - 1];
 
+            document.getElementById('victory-level-badge').textContent =
+                `🎉 Level ${state.currentLevel} Selesai!`;
             document.getElementById('victory-title').textContent =
                 state.currentLevel === 10 ? 'Tamat! Semua Level Selesai!' : `Level ${state.currentLevel} Tuntas!`;
             document.getElementById('victory-subtitle').textContent =
@@ -1293,7 +1682,7 @@
             startLevel(state.currentLevel);
         });
 
-        // --- 10. SUPABASE GLOBAL LEADERBOARD (TABEL: memory_scores, 1 PEMAIN = 1 REKOR TERBAIK) ---
+        // --- 11. SUPABASE GLOBAL LEADERBOARD (TABEL: memory_scores, 1 PEMAIN = 1 REKOR TERBAIK) ---
         function calculateHardScore(lv = state.currentLevel, sec = state.secondsElapsed, mv = state.moves) {
             return Math.max(100, lv * 1000 - sec * 5 - mv * 8);
         }
@@ -1323,7 +1712,6 @@
                     moves: state.moves
                 };
 
-                // Cek apakah nama pemain ini sudah ada di tabel memory_scores (case-insensitive)
                 const { data: existingRows, error: fetchErr } = await supabaseClient
                     .from(TABLE_NAME)
                     .select('*')
@@ -1332,7 +1720,6 @@
                 if (fetchErr) throw fetchErr;
 
                 if (existingRows && existingRows.length > 0) {
-                    // Cari rekor terbaik lama milik pemain ini
                     let bestOld = existingRows[0];
                     for (const row of existingRows) {
                         if (isBetterRecord(row, bestOld)) bestOld = row;
@@ -1351,7 +1738,6 @@
 
                         if (updateErr) throw updateErr;
 
-                        // Bersihkan duplikat lama jika ada lebih dari 1 baris
                         const extraIds = existingRows.filter(r => r.id !== bestOld.id).map(r => r.id);
                         if (extraIds.length > 0) {
                             await supabaseClient.from(TABLE_NAME).delete().in('id', extraIds);
@@ -1381,7 +1767,7 @@
             if (!supabaseClient) {
                 listEl.innerHTML = `
                     <div class="p-4 rounded-2xl bg-navy-950/80 border border-gold-400/25 text-center text-xs text-blush-200/80">
-                        Papan Skor Global Top 10 Mode Sulit siap aktif setelah <strong>SUPABASE_URL</strong> &amp; <strong>SUPABASE_ANON_KEY</strong> diisi di GitHub.
+                        Papan Skor Global Top 10 Mode Sulit siap aktif setelah <strong>SUPABASE_URL</strong> &amp; <strong>SUPABASE_ANON_KEY</strong> diisi.
                     </div>
                 `;
                 return;
@@ -1402,7 +1788,6 @@
                     return;
                 }
 
-                // Deduplikasi per nama pemain (ambil 1 rekor terbaik saja per pemain)
                 const bestByPlayer = new Map();
                 for (const row of data) {
                     const key = (row.player_name || 'Pemain').trim().toLowerCase();
@@ -1457,7 +1842,7 @@
             document.getElementById('modal-leaderboard').classList.add('hidden');
         });
 
-        // --- 11. PNG SCORECARD (DENGAN KOLASE KARTU KENANGAN) & WHATSAPP SHARE ---
+        // --- 12. PNG SCORECARD & WHATSAPP SHARE ---
         function loadCardImageForCanvas(url) {
             return new Promise((resolve) => {
                 const img = new Image();
@@ -1614,7 +1999,7 @@
 
             ctx.font = '700 44px "Playfair Display", Georgia, serif';
             ctx.fillStyle = '#FFFFFF';
-            ctx.fillText('Kenny Memory Match', W / 2, 232);
+            ctx.fillText('Kenny Memory Match 3D', W / 2, 232);
 
             ctx.font = '600 21px "Cinzel", Georgia, serif';
             ctx.fillStyle = '#F3E5AB';
@@ -1663,7 +2048,7 @@
 
             try {
                 const link = document.createElement('a');
-                link.download = `kenny-memory-lv${state.currentLevel}-${state.playerName}.png`;
+                link.download = `kenny-memory-3d-lv${state.currentLevel}-${state.playerName}.png`;
                 link.href = canvas.toDataURL('image/png');
                 link.click();
             } catch (_) {
@@ -1682,7 +2067,7 @@
                 fCtx.fillText('K&N', W / 2, 160);
                 fCtx.font = '700 44px "Playfair Display", Georgia, serif';
                 fCtx.fillStyle = '#FFFFFF';
-                fCtx.fillText('Kenny Memory Match', W / 2, 240);
+                fCtx.fillText('Kenny Memory Match 3D', W / 2, 240);
                 fCtx.font = '700 42px "Plus Jakarta Sans", sans-serif';
                 fCtx.fillStyle = '#F8BBD0';
                 fCtx.fillText(state.playerName, W / 2, 370);
@@ -1693,7 +2078,7 @@
                 drawMiniShowcaseCard(fCtx, W / 2, 725, 180, 245, 0, null, 'Nelli & Kevin 💕', false);
                 drawMiniShowcaseCard(fCtx, W / 2 + 185, 735, 160, 220, 10, null, '30.01.27', true);
                 const link = document.createElement('a');
-                link.download = `kenny-memory-lv${state.currentLevel}-${state.playerName}.png`;
+                link.download = `kenny-memory-3d-lv${state.currentLevel}-${state.playerName}.png`;
                 link.href = fallbackCanvas.toDataURL('image/png');
                 link.click();
             }
@@ -1702,7 +2087,7 @@
         document.getElementById('btn-share-wa').addEventListener('click', () => {
             const modeText = state.gameMode === 'sulit' ? 'Mode Sulit 🔥' : 'Mode Santai 🌸';
             const text =
-                `Halo! Aku (${state.playerName}) baru saja menuntaskan Level ${state.currentLevel}/10 (${modeText}) di *Kenny Memory Match* (Wedding Kevin & Nelli • 30.01.2027) dalam waktu ${formatSeconds(state.secondsElapsed)} (${state.moves} langkah)! 🎉\n\nYuk cobain juga & lanjut foto di Kenny Digital Photobooth:\n🎮 https://kepskii.github.io/matchmemory/\n📸 https://kepskii.github.io/Kennyphotobooth`;
+                `Halo! Aku (${state.playerName}) baru saja menuntaskan Level ${state.currentLevel}/10 (${modeText}) di *Kenny Memory Match 3D* (Wedding Kevin & Nelli • 30.01.2027) dalam waktu ${formatSeconds(state.secondsElapsed)} (${state.moves} langkah)! 🎉\n\nYuk cobain juga & lanjut foto di Kenny Digital Photobooth:\n🎮 https://kepskii.github.io/matchmemory/\n📸 https://kepskii.github.io/Kennyphotobooth`;
             window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
         });
     </script>
