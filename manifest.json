@@ -1,0 +1,25 @@
+{
+"name": "Kenny Memory Match 3D",
+"short_name": "Kenny Memory Match 3D",
+"description": "Wedding Mini-Game 3D Kevin & Nelli (30.01.2027) • Bengkalis",
+"start_url": "./index.html",
+"scope": "./",
+"display": "standalone",
+"orientation": "portrait",
+"background_color": "#070C1B",
+"theme_color": "#0B132B",
+"icons": [
+{
+"src": "https://kepskii.github.io/matchmemory/foto1.png",
+"sizes": "192x192",
+"type": "image/png",
+"purpose": "any"
+},
+{
+"src": "https://kepskii.github.io/matchmemory/foto1.png",
+"sizes": "512x512",
+"type": "image/png",
+"purpose": "any maskable"
+}
+]
+}
