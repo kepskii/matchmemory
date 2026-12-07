@@ -3,7 +3,17 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#0B132B">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Kenny Memory Match 3D">
     <title>Kenny Memory Match 3D — Kevin & Nelli (30.01.2027)</title>
+
+    <!-- Favicon K&N Navy-Gold-Blush & PWA Manifest -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%230B132B'/%3E%3Crect x='6' y='6' width='116' height='116' rx='22' fill='none' stroke='%23D4AF37' stroke-width='4'/%3E%3Ccircle cx='64' cy='64' r='44' fill='none' stroke='%23D4AF37' stroke-width='2' stroke-dasharray='5 5' opacity='0.75'/%3E%3Ctext x='64' y='72' text-anchor='middle' font-family='Georgia, serif' font-style='italic' font-weight='bold' font-size='44' fill='%23FF85C0'%3EK%26amp;N%3C/text%3E%3Ctext x='64' y='94' text-anchor='middle' font-family='sans-serif' font-weight='bold' font-size='12' fill='%23F3E5AB' letter-spacing='1'%3E30.01.27%3C/text%3E%3C/svg%3E">
+    <link id="apple-touch-icon-link" rel="apple-touch-icon" href="https://kepskii.github.io/matchmemory/foto1.png">
+    <link rel="manifest" href="./manifest.json">
+
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -166,7 +176,7 @@
                     Wedding Mini-Game • #fiNelliwithKevin
                 </div>
                 <div class="kn-monogram text-5xl sm:text-6xl my-1">K&amp;N</div>
-                <h1 class="font-serif text-2xl sm:text-3xl font-bold text-white mt-1">Kenny Memory Match</h1>
+                <h1 class="font-serif text-2xl sm:text-3xl font-bold text-white mt-1">Kenny Memory Match 3D</h1>
                 <p class="text-xs sm:text-sm text-blush-200/80 mt-1">
                     Cocokkan kartu kristal 3D kenangan Kevin &amp; Nelli dari Level 1 hingga Level 10!
                 </p>
@@ -231,7 +241,7 @@
 
             <!-- Peek Banner -->
             <div id="peek-banner" class="hidden bg-gold-400/20 border border-gold-400/50 text-gold-200 text-xs font-semibold text-center py-1 px-3 rounded-xl">
-                👀 Intip posisi kartu 3D... <span id="peek-countdown">2</span>d
+                👀 Intip posisi kartu 3D... <span id="peek-countdown">5</span>d
             </div>
 
             <!-- Bonus Toast Popup -->
@@ -239,7 +249,7 @@
                 ✨ Bonus Aktif!
             </div>
 
-            <!-- 3D WebGL Canvas Stage (Bersih tanpa overlay bawah) -->
+            <!-- 3D WebGL Canvas Stage -->
             <div id="webgl-container"></div>
 
             <!-- Bottom Game Controls -->
@@ -682,7 +692,6 @@
             c.height = 1364;
             const ctx = c.getContext('2d');
 
-            // Deep Royal Navy Radial
             const grad = ctx.createRadialGradient(512, 682, 60, 512, 682, 760);
             grad.addColorStop(0, '#18244D');
             grad.addColorStop(0.65, '#0D142E');
@@ -690,7 +699,6 @@
             ctx.fillStyle = grad;
             ctx.fillRect(0, 0, 1024, 1364);
 
-            // Double Gold Frame
             ctx.strokeStyle = '#D4AF37';
             ctx.lineWidth = 14;
             ctx.strokeRect(36, 36, 952, 1292);
@@ -699,7 +707,6 @@
             ctx.lineWidth = 6;
             ctx.strokeRect(68, 68, 888, 1228);
 
-            // Dashed Circle
             ctx.save();
             ctx.strokeStyle = 'rgba(212, 175, 55, 0.75)';
             ctx.lineWidth = 8;
@@ -709,7 +716,6 @@
             ctx.stroke();
             ctx.restore();
 
-            // K&N Neon Monogram
             ctx.textAlign = 'center';
             ctx.save();
             ctx.font = 'italic bold 216px "Playfair Display", Georgia, serif';
@@ -771,7 +777,6 @@
                 ctx.fillText('K&N', 512, photoH / 2 + 48);
             }
 
-            // Bottom Label Bar
             ctx.fillStyle = '#070C1B';
             ctx.fillRect(0, photoH, 1024, footerH);
 
@@ -787,7 +792,6 @@
             ctx.fillStyle = isBonus ? '#E6C665' : '#FCE7F3';
             ctx.fillText(item.label, 512, photoH + 112);
 
-            // Outer Gold Border
             ctx.strokeStyle = isBonus ? '#E6C665' : '#D4AF37';
             ctx.lineWidth = 18;
             ctx.strokeRect(9, 9, 1006, 1346);
@@ -804,7 +808,6 @@
             if (frontTextureCache.has(item.id)) {
                 return frontTextureCache.get(item.id);
             }
-            // Buat tekstur placeholder langsung agar kartu siap tampil instan, lalu update saat foto selesai dimuat
             const initialTex = drawFrontTextureCanvas(item, null);
             frontTextureCache.set(item.id, initialTex);
 
@@ -813,7 +816,6 @@
             img.onload = () => {
                 const loadedTex = drawFrontTextureCanvas(item, img);
                 frontTextureCache.set(item.id, loadedTex);
-                // Perbarui semua mesh kartu yang menggunakan id ini
                 cardMeshes.forEach((mesh) => {
                     if (mesh.userData.cardId === item.id && mesh.material[4]) {
                         mesh.material[4].map = loadedTex;
@@ -846,8 +848,6 @@
             renderer.shadowMap.type = THREE.PCFSoftShadowMap;
             webglContainer.appendChild(renderer.domElement);
 
-            // Lighting: Ambient + Key + Blush Pink Fill + Gold Rim
-            // Lighting: Soft Ambient + Rim Light untuk pinggiran emas (tanpa menyilaukan foto)
             const ambientLight = new THREE.AmbientLight(0xfce7f3, 0.85);
             scene.add(ambientLight);
 
@@ -863,7 +863,6 @@
             rimLight.position.set(6, 5, 6);
             scene.add(rimLight);
 
-            // Subtle Velvet/Crystal Stage Backdrop Plane
             const stageGeo = new THREE.PlaneGeometry(24, 18);
             const stageMat = new THREE.MeshStandardMaterial({
                 color: 0x090f24,
@@ -875,7 +874,6 @@
             stageMesh.receiveShadow = true;
             scene.add(stageMesh);
 
-            // Floating Golden Dust Particles
             const particleCount = 90;
             const positions = new Float32Array(particleCount * 3);
             for (let i = 0; i < particleCount; i++) {
@@ -935,7 +933,6 @@
                     targetPitch = Math.max(-0.32, Math.min(0.32, targetPitch + dy * 0.0045));
                     prevPointerPos = { x: e.clientX, y: e.clientY };
                 } else {
-                    // Hover highlight
                     raycaster.setFromCamera(pointer, camera);
                     const hits = raycaster.intersectObjects(cardMeshes, false);
                     hoveredCardIndex = hits.length > 0 ? hits[0].object.userData.index : -1;
@@ -947,7 +944,6 @@
                 if (!isDraggingCamera) return;
                 isDraggingCamera = false;
 
-                // Jika bukan geser kamera (tap/klik bersih), proses klik kartu 3D
                 if (dragMovedDistance < 10) {
                     const rect = dom.getBoundingClientRect();
                     if (
@@ -972,13 +968,11 @@
         function build3DCardsScene() {
             initThreeScene();
 
-            // Hapus mesh kartu lama
             cardMeshes.forEach(m => scene.remove(m));
             cardMeshes = [];
 
             const backTex = createBackCardTexture();
 
-            // Sisi samping kartu emas metalik ( ketebalan fisik 3D )
             const edgeGoldMat = new THREE.MeshStandardMaterial({
                 color: 0xd4af37,
                 metalness: 0.78,
@@ -988,7 +982,6 @@
             state.cards.forEach((card, idx) => {
                 const frontTex = getFrontCardTexture(card);
 
-                // MeshBasicMaterial agar warna foto asli jernih tajam 100% bebas silau lampu
                 const frontMat = new THREE.MeshBasicMaterial({
                     map: frontTex
                 });
@@ -999,7 +992,6 @@
                     metalness: 0.12
                 });
 
-                // Urutan material BoxGeometry: +X, -X, +Y, -Y, +Z (depan/foto), -Z (belakang/K&N)
                 const materials = [
                     edgeGoldMat,
                     edgeGoldMat,
@@ -1014,7 +1006,6 @@
                 mesh.castShadow = true;
                 mesh.receiveShadow = true;
 
-                // Awal tertutup: rotasi Y = Math.PI sehingga sisi -Z (K&N) menghadap kamera
                 const initialRotY = card.flipped || card.matched ? 0 : Math.PI;
                 mesh.rotation.y = initialRotY;
 
@@ -1039,7 +1030,6 @@
             const total = cardMeshes.length;
             const isMobile = (webglContainer.clientWidth || window.innerWidth) < 560;
 
-            // Pilih jumlah kolom optimal agar ukuran kartu maksimal dan tidak kekecilan di Level 5-10
             let cols = 4;
             if (total === 4) cols = 2;
             else if (total === 6) cols = 3;
@@ -1054,13 +1044,11 @@
             const rows = Math.ceil(total / cols);
             const aspect = (webglContainer.clientWidth || 600) / (webglContainer.clientHeight || 460);
 
-            // Hitung area pandang pada z = 0 dengan pemanfaatan ruang layar yang lebih luas (0.94)
             const camDist = 11.4;
             const vFovRad = (camera.fov * Math.PI) / 180;
             const visibleH = 2 * Math.tan(vFovRad / 2) * camDist * 0.93;
             const visibleW = visibleH * aspect * 0.96;
 
-            // Jarak antar kartu lebih rapat di level banyak kartu (Level 5+) agar kartu lebih besar & leluasa
             const gapRatio = total >= 20 ? 0.09 : total >= 12 ? 0.11 : 0.15;
             const cellW = visibleW / (cols + (cols - 1) * gapRatio);
             const cellH = visibleH / (rows + (rows - 1) * gapRatio);
@@ -1078,7 +1066,6 @@
 
                 const x = c * stepX - rowWidth / 2;
                 const y = totalHeight / 2 - r * stepY + 0.12;
-                // Sedikit lengkungan silinder halus agar terasa 3D
                 const zCurve = -Math.abs(x) * 0.03;
 
                 mesh.userData.basePos.set(x, y, zCurve);
@@ -1106,7 +1093,6 @@
 
             const t = animClock ? animClock.getElapsedTime() : 0;
 
-            // Smooth camera angle interpolation
             camOrbitYaw += (targetYaw - camOrbitYaw) * 0.08;
             camOrbitPitch += (targetPitch - camOrbitPitch) * 0.08;
 
@@ -1119,21 +1105,17 @@
             camera.position.z = Math.cos(camOrbitYaw) * Math.cos(totalPitch) * radius;
             camera.lookAt(0, 0, 0);
 
-            // Animate floating particles
             if (particleSystem) {
                 particleSystem.rotation.y = t * 0.04;
                 particleSystem.position.y = Math.sin(t * 0.4) * 0.15;
             }
 
-            // Animate each 3D card smoothly (flip + float + hover lift)
             cardMeshes.forEach((mesh, idx) => {
                 const card = state.cards[idx];
                 if (!card) return;
 
-                // Rotasi Y mulus
                 mesh.rotation.y += (mesh.userData.targetRotY - mesh.rotation.y) * 0.16;
 
-                // Efek melayang & terangkat saat dipilih/hover
                 const isHovered = idx === hoveredCardIndex && !state.isLocked && !card.flipped && !card.matched;
                 const isFlippedNow = card.flipped && !card.matched;
                 const floatZ = Math.sin(t * 2.1 + mesh.userData.phaseOffset) * 0.045;
@@ -2120,7 +2102,6 @@
                         text: text
                     });
                 } else {
-                    // Fallback desktop/browser tanpa native file share: otomatis unduh gambar + buka WA
                     const url = URL.createObjectURL(blob);
                     const link = document.createElement('a');
                     link.download = fileName;
@@ -2138,6 +2119,52 @@
                 btnWa.disabled = false;
             }
         });
+
+        // --- 13. PWA ICON GENERATOR & SERVICE WORKER REGISTRATION ---
+        (function setupPWAAndIcons() {
+            try {
+                const iconCanvas = document.createElement('canvas');
+                iconCanvas.width = 192;
+                iconCanvas.height = 192;
+                const ictx = iconCanvas.getContext('2d');
+
+                const grad = ictx.createRadialGradient(96, 96, 12, 96, 96, 110);
+                grad.addColorStop(0, '#18244D');
+                grad.addColorStop(1, '#070C1B');
+                ictx.fillStyle = grad;
+                ictx.fillRect(0, 0, 192, 192);
+
+                ictx.strokeStyle = '#D4AF37';
+                ictx.lineWidth = 6;
+                ictx.strokeRect(8, 8, 176, 176);
+
+                ictx.save();
+                ictx.strokeStyle = 'rgba(212, 175, 55, 0.75)';
+                ictx.lineWidth = 2.5;
+                ictx.setLineDash([6, 6]);
+                ictx.beginPath();
+                ictx.arc(96, 96, 66, 0, Math.PI * 2);
+                ictx.stroke();
+                ictx.restore();
+
+                ictx.textAlign = 'center';
+                ictx.font = 'italic bold 60px "Playfair Display", Georgia, serif';
+                ictx.fillStyle = '#FF85C0';
+                ictx.fillText('K&N', 96, 108);
+
+                ictx.font = '700 18px "Plus Jakarta Sans", sans-serif';
+                ictx.fillStyle = '#F3E5AB';
+                ictx.fillText('30.01.27', 96, 138);
+
+                const pngIconUrl = iconCanvas.toDataURL('image/png');
+                const appleLink = document.getElementById('apple-touch-icon-link');
+                if (appleLink) appleLink.href = pngIconUrl;
+            } catch (_) {}
+
+            if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
+                navigator.serviceWorker.register('./sw.js').catch(() => {});
+            }
+        })();
     </script>
 </body>
 </html>
